@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/posts"
+method: POST
+body:
+  type: json
+  content: '{ "content": "Danas radimo noge!" }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenTrener1}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 201\", () => pm.response.to.have.status(201));\r
+
+      pm.collectionVariables.set(\"postId\", pm.response.json().postId);"
+    language: text/javascript
+order: 3000

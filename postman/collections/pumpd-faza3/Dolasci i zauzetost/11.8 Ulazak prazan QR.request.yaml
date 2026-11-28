@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/worker/attendance/entry"
+method: POST
+body:
+  type: json
+  content: '{ "qrCode": "" }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenRadnik}}"
+scripts:
+  - type: afterResponse
+    code: 'pm.test("Status je 400", ()=> pm.response.to.have.status(400)); '
+    language: text/javascript
+order: 3000

@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/training-plans"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan1}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r
+
+      const id = Number(pm.collectionVariables.get(\"planId\"));\r
+
+      pm.test(\"Novi plan je u listi\", () => {\r
+
+      \    pm.expect(pm.response.json().map(p => p.planId)).to.include(id);\r
+
+      });"
+    language: text/javascript
+order: 2000

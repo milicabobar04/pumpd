@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/posts/saved"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan1}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Sačuvana objava je u listi\", () => {\r
+
+      \    pm.expect(pm.response.json().map(p => p.postId)).to.include(Number(pm.collectionVariables.get(\"postId\")));\r
+
+      });"
+    language: text/javascript
+order: 11000

@@ -1,0 +1,32 @@
+$kind: http-request
+url: "{{baseUrl}}/api/membership/my-status"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan4}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r
+
+      const o = pm.response.json();\r
+
+      pm.test(\"Članarina je aktivna\", () => pm.expect(o.isActive).to.eql(true));\r
+
+      pm.test(\"Ima sve podatke\", () => {\r
+
+      \    pm.expect(o).to.have.property(\"paymentDate\");\r
+
+      \    pm.expect(o).to.have.property(\"validUntil\");\r
+
+      \    pm.expect(o).to.have.property(\"price\");\r
+
+      });\r
+
+      pm.test(\"Ima QR kod kao sliku\", () => {\r
+
+      \    pm.expect(o.qrCodeUrl).to.include(\"data:image/png;base64,\");\r
+
+      });"
+    language: text/javascript
+order: 1000

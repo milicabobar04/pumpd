@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/worker/members/{{idClan1}}/membership"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenAdmin}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });"
+    language: text/javascript
+order: 5000

@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/api/worker/members/{{idClan3}}/membership"
+method: PUT
+body:
+  type: json
+  content: '{ "paymentDate": "2026-10-01", "validUntil": "2026-11-18", "price": 40 }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenRadnik}}"
+order: 17000

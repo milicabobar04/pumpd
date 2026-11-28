@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/worker/members/{{idClan4}}/membership"
+method: PUT
+body:
+  type: json
+  content: '{ "paymentDate": "2026-11-01", "validUntil": "2026-12-15", "price": 40 }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenRadnik}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\n"
+    language: text/javascript
+order: 14000

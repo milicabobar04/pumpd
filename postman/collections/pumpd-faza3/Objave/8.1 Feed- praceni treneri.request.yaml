@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/api/posts/feed"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan1}}"
+scripts:
+  - type: afterResponse
+    code: "const o = pm.response.json();\r
+
+      const idjevi = o.map(p => p.postId);\r
+
+      const postId = Number(pm.collectionVariables.get(\"postId\"));\r
+
+      pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"Ima objavu praćenog trenera\", () => pm.expect(idjevi).to.include(postId));\r
+
+      pm.test(\"Nema objavu nepraćenog trenera\", () =>\r
+
+      \    pm.expect(idjevi).to.not.include(Number(pm.collectionVariables.get(\"postIdTrener2\"))));\r
+
+      pm.test(\"Objava još nije sačuvana\", () =>\r
+
+      \    pm.expect(o.find(p => p.postId === postId).isSaved).to.eql(false));"
+    language: text/javascript
+order: 9000

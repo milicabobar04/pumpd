@@ -1,0 +1,37 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"admin@pumpd.local\",\r
+
+    \  \"password\": \"pumpd123\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const odgovor = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Uloga je ADMIN\", function () {\r
+
+      \    pm.expect(odgovor.role).to.eql(\"ADMIN\");\r
+
+      });\r
+
+      \r
+
+      pm.collectionVariables.set(\"tokenAdmin\", odgovor.token);"
+    language: text/javascript
+order: 2000

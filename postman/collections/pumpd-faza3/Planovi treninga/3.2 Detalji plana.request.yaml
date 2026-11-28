@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/api/training-plans/{{planId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan1}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r
+
+      const o = pm.response.json();\r
+
+      pm.test(\"Ima 2 vježbe u redoslijedu dodavanja\", () => {\r
+
+      \    pm.expect(o.exercises.length).to.eql(2);\r
+
+      \    pm.expect(o.exercises[0].name).to.eql(\"Bench press\");\r
+
+      });\r
+
+      pm.collectionVariables.set(\"vjezba1\", o.exercises[0].exerciseId);\r
+
+      pm.collectionVariables.set(\"vjezba2\", o.exercises[1].exerciseId);"
+    language: text/javascript
+order: 3000

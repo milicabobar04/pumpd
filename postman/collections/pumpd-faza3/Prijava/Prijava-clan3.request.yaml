@@ -1,0 +1,39 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"clan3@pumpd.local\",\r
+
+    \  \"password\": \"pumpd123\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const odgovor = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Uloga je CLAN\", function () {\r
+
+      \    pm.expect(odgovor.role).to.eql(\"MEMBER\");\r
+
+      });\r
+
+      \r
+
+      pm.collectionVariables.set(\"tokenClan3\", odgovor.token);\r
+
+      pm.collectionVariables.set(\"idClan3\", odgovor.id);"
+    language: text/javascript
+order: 7000

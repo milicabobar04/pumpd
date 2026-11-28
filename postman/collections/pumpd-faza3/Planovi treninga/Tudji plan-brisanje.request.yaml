@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/training-plans/{{planId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan2}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Status je 403", () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 8000

@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/worker/members/{{idClan3}}/membership"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenRadnik}}"
+scripts:
+  - type: afterResponse
+    code: "const o = pm.response.json();\r
+
+      pm.test(\"paymentDate je danas\", () => pm.expect(o.paymentDate).to.eql(\"2026-11-28\"));\r
+
+      pm.test(\"Cijena nije promijenjena\", () => pm.expect(o.price).to.eql(40));\r
+
+      pm.test(\"Članarina je aktivna\", () => pm.expect(o.isActive).to.eql(true));"
+    language: text/javascript
+order: 19000

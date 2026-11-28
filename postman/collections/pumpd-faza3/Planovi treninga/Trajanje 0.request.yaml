@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{baseUrl}}/api/training-plans"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Push dan\",\r
+
+    \  \"description\": \"Grudi i ramena\",\r
+
+    \  \"durationMinutes\": 0,\r
+
+    \  \"exercises\": [\r
+
+    \    { \"name\": \"Bench press\", \"numSets\": 4, \"numRepetitions\": 10 },\r
+
+    \    { \"name\": \"Ramena potisak\", \"numSets\": 3, \"numRepetitions\": 12 }\r
+
+    \  ]\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan1}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Status je 400", () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 15000

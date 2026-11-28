@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/posts/{{postIdTrener2}}/save"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan1}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Status je 200", () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 13000

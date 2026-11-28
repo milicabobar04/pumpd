@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/trainers/{{idTrener1}}/follow"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan1}}"
+scripts:
+  - type: afterResponse
+    code: "if (pm.response.code === 201) {\r
+
+      \    pm.collectionVariables.set(\"followRequestId\", pm.response.json().followRequestId);\r
+
+      }\r
+
+      pm.test(\"Zahtjev poslan ili već prati\", () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+    language: text/javascript
+order: 1000

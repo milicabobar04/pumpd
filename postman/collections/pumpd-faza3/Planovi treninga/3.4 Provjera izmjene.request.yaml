@@ -1,0 +1,42 @@
+$kind: http-request
+url: "{{baseUrl}}/api/training-plans/{{planId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenClan1}}"
+scripts:
+  - type: afterResponse
+    code: "const o = pm.response.json();\r
+
+      pm.test(\"Naziv i trajanje izmijenjeni\", () => {\r
+
+      \    pm.expect(o.name).to.eql(\"Push dan v2\");\r
+
+      \    pm.expect(o.durationMinutes).to.eql(75);\r
+
+      });\r
+
+      pm.test(\"Prazan opis je null\", () => pm.expect(o.description).to.eql(null));\r
+
+      pm.test(\"Tačno 2 vježbe\", () => pm.expect(o.exercises.length).to.eql(2));\r
+
+      pm.test(\"Prva vježba izmijenjena, isti ID\", () => {\r
+
+      \    pm.expect(o.exercises[0].exerciseId).to.eql(Number(pm.collectionVariables.get(\"vjezba1\")));\r
+
+      \    pm.expect(o.exercises[0].numSets).to.eql(5);\r
+
+      });\r
+
+      pm.test(\"Druga vježba obrisana\", () => {\r
+
+      \    const idjevi = o.exercises.map(v => v.exerciseId);\r
+
+      \    pm.expect(idjevi).to.not.include(Number(pm.collectionVariables.get(\"vjezba2\")));\r
+
+      });\r
+
+      pm.test(\"Nova vježba dodana\", () => pm.expect(o.exercises[1].name).to.eql(\"Propadanja\"));"
+    language: text/javascript
+order: 5000

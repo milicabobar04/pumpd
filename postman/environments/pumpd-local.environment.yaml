@@ -1,0 +1,4 @@
+name: pumpd-local
+values:
+  - key: baseUrl
+    value: ''

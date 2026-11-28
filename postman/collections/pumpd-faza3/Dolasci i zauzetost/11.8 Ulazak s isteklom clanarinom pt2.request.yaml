@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/worker/attendance/entry"
+method: POST
+body:
+  type: json
+  content: '{ "qrCode": "SEED-QR-CLAN3" }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{tokenRadnik}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"Ulazak nije dozvoljen\", () => pm.expect(pm.response.json().isAllowed).to.eql(false));"
+    language: text/javascript
+order: 5000
