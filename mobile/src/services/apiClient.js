@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
 if (!API_BASE_URL) {
   console.warn('EXPO_PUBLIC_API_URL nije postavljen. Kopiraj mobile/.env.example u mobile/.env.');

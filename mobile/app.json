@@ -14,7 +14,8 @@
       "expo-font",
       "expo-status-bar",
       "expo-secure-store",
-      ["expo-camera", { "cameraPermission": "Kamera se koristi za skeniranje QR koda člana pri ulasku i izlasku." }]
+      ["expo-camera", { "cameraPermission": "Kamera se koristi za skeniranje QR koda člana pri ulasku i izlasku." }],
+      ["expo-image-picker", { "photosPermission": "Galerija se koristi za izbor slike koju trener dodaje uz objavu." }]
     ]
   }
 }
