@@ -1,7 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import PlaceholderScreen from '../screens/common/PlaceholderScreen';
+import FeedScreen from '../screens/member/FeedScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 import { tabScreenOptions, tabIcon } from './tabOptions';
 import { MemberTrainingsStack } from './PlansStack';
@@ -15,9 +15,8 @@ export default function MemberTabs() {
     <Tab.Navigator screenOptions={tabScreenOptions}>
       <Tab.Screen
         name="MemberHome"
-        component={PlaceholderScreen}
+        component={FeedScreen}
         options={{ title: 'Početna', tabBarIcon: tabIcon('home-outline', 'home') }}
-        initialParams={{ opis: 'Objave praćenih trenera i sačuvane objave', rute: '8.1–8.4', faza: 3 }}
       />
       <Tab.Screen
         name="MemberTrainings"

@@ -15,6 +15,11 @@ import AdminStack from './AdminStack';
 import MyMembershipScreen from '../screens/member/MyMembershipScreen';
 import GymOccupancyScreen from '../screens/member/GymOccupancyScreen';
 import TrainerReviewsScreen from '../screens/trainer/TrainerReviewsScreen';
+import TrainerPostsScreen from '../screens/trainer/TrainerPostsScreen';
+import TrainerPostFormScreen from '../screens/trainer/TrainerPostFormScreen';
+import SavedPostsScreen from '../screens/member/SavedPostsScreen';
+import TrainerProfileScreen from '../screens/member/TrainerProfileScreen';
+import TrainerReviewScreen from '../screens/member/TrainerReviewScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -95,11 +100,22 @@ export default function RootNavigator() {
               <>
                 <Stack.Screen name="MyMembership" component={MyMembershipScreen} options={{ title: 'Moja članarina' }} />
                 <Stack.Screen name="GymOccupancy" component={GymOccupancyScreen} options={{ title: 'Zauzetost teretane' }} />
+                <Stack.Screen name="SavedPosts" component={SavedPostsScreen} options={{ title: 'Sačuvane objave' }} />
+                {/* Profil trenera otvoren sa objave (Početna, Sačuvane objave): ide iznad tog ekrana, pa ga
+                    strelica nazad vraća tamo. Imena su ista kao u MemberTrainersStack: navigate() bira najbliži
+                    navigator koji ima ekran, pa pretraga trenera i dalje koristi svoj stack, a ekrani profila
+                    (navigate('MemberTrainerReview'), popTo('MemberTrainerProfile')) rade bez izmjena u oba slučaja. */}
+                <Stack.Screen name="MemberTrainerProfile" component={TrainerProfileScreen} options={{ title: 'Profil trenera' }} />
+                <Stack.Screen name="MemberTrainerReview" component={TrainerReviewScreen} options={{ title: 'Recenzija' }} />
               </>
             ) : null}
 
             {role === 'TRAINER' ? (
-              <Stack.Screen name="TrainerReviews" component={TrainerReviewsScreen} options={{ title: 'Moje recenzije' }} />
+              <>
+                <Stack.Screen name="TrainerReviews" component={TrainerReviewsScreen} options={{ title: 'Moje recenzije' }} />
+                <Stack.Screen name="TrainerPosts" component={TrainerPostsScreen} options={{ title: 'Moje objave' }} />
+                <Stack.Screen name="TrainerPostForm" component={TrainerPostFormScreen} options={{ title: 'Nova objava' }} />
+              </>
             ) : null}
 
             <Stack.Screen

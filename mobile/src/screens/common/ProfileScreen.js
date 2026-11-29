@@ -321,11 +321,15 @@ export default function ProfileScreen({ navigation }) {
           <>
             <Button title="Moja članarina" variant="action" onPress={() => navigation.navigate('MyMembership')} />
             <Button title="Zauzetost teretane" variant="action" onPress={() => navigation.navigate('GymOccupancy')} />
+            <Button title="Sačuvane objave" variant="action" onPress={() => navigation.navigate('SavedPosts')} />
           </>
         ) : null}
 
         {profile.role === 'TRAINER' ? (
-          <Button title="Moje recenzije" variant="action" onPress={() => navigation.navigate('TrainerReviews')} />
+          <>
+            <Button title="Moje objave" variant="action" onPress={() => navigation.navigate('TrainerPosts')} />
+            <Button title="Moje recenzije" variant="action" onPress={() => navigation.navigate('TrainerReviews')} />
+          </>
         ) : null}
 
         <Button

@@ -23,3 +23,12 @@ export function todayIso() {
   const t = new Date();
   return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
 }
+// Server: 'gggg-mm-ddThh:mm:ss' (LocalDateTime, lokalno vrijeme teretane bez zone).
+// Ekran: 'dd.mm.gggg. u hh:mm'. Čita se kao tekst, bez new Date(), da se vrijeme ne pomjeri po zoni telefona.
+export function formatDateTime(iso) {
+  if (!iso) return '–';
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso));
+  if (!match) return String(iso);
+  const [, y, m, d, hh, mm] = match;
+  return `${d}.${m}.${y}. u ${hh}:${mm}`;
+}

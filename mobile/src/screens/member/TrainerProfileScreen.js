@@ -124,7 +124,7 @@ export default function TrainerProfileScreen({ navigation, route }) {
           title="Trener nije pronađen"
           message="Ovaj trener više nije dostupan."
         />
-        <Button title="Nazad na listu" variant="action" onPress={() => navigation.goBack()} />
+        <Button title="Nazad" variant="action" onPress={() => navigation.goBack()} />
       </View>
     );
   }
