@@ -32,3 +32,17 @@ export function formatDateTime(iso) {
   const [, y, m, d, hh, mm] = match;
   return `${d}.${m}.${y}. u ${hh}:${mm}`;
 }
+
+// 'gggg-mm-dd' + n dana -> 'gggg-mm-dd' (kalendarski, po lokalnom datumu telefona)
+export function addDaysIso(iso, days) {
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  const t = new Date(y, m - 1, d + days);
+  return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+}
+
+// Trenutno lokalno vrijeme kao 'gggg-mm-ddThh:mm:ss', da se može porediti sa
+// LocalDateTime iz servera kao tekst (isti format, bez zone).
+export function nowLocalDateTime() {
+  const t = new Date();
+  return `${todayIso()}T${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
+}
