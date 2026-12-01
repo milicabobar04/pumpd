@@ -2,7 +2,8 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AppHeader } from '../components';
 import MenuScreen from '../screens/common/MenuScreen';
-import PlaceholderScreen from '../screens/common/PlaceholderScreen';
+import GroupTrainingsScreen from '../screens/member/GroupTrainingsScreen';
+import TrainingHistoryScreen from '../screens/member/TrainingHistoryScreen';
 import PlansScreen from '../screens/plans/PlansScreen';
 import PlanDetailsScreen from '../screens/plans/PlanDetailsScreen';
 import PlanFormScreen from '../screens/plans/PlanFormScreen';
@@ -38,18 +39,10 @@ export function MemberTrainingsStack() {
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen name="MemberTrainingsHome" component={MemberTrainingsHome} options={{ title: 'Treninzi' }} />
       {planScreens}
-      <Stack.Screen
-        name="MemberGroupSessions"
-        component={PlaceholderScreen}
-        options={{ title: 'Grupni termini' }}
-        initialParams={{ opis: 'Grupni termini i prijava', rute: '9.1–9.3', faza: 4 }}
-      />
-      <Stack.Screen
-        name="MemberHistory"
-        component={PlaceholderScreen}
-        options={{ title: 'Istorija treninga' }}
-        initialParams={{ opis: 'Prethodni treninzi', rute: '2.4', faza: 4 }}
-      />
+      {/* Grupni termini: pregled, prijava i odjava (SU-18, SU-19, SU-20) */}
+      <Stack.Screen name="MemberGroupSessions" component={GroupTrainingsScreen} options={{ title: 'Grupni termini' }} />
+      {/* Istorija treninga (SU-24); isti ekran je i u RootNavigator-u kao "TrainingHistory" (sa Profila) */}
+      <Stack.Screen name="MemberHistory" component={TrainingHistoryScreen} options={{ title: 'Istorija treninga' }} />
     </Stack.Navigator>
   );
 }

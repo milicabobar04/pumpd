@@ -320,6 +320,7 @@ export default function ProfileScreen({ navigation }) {
         {profile.role === 'MEMBER' ? (
           <>
             <Button title="Moja članarina" variant="action" onPress={() => navigation.navigate('MyMembership')} />
+            <Button title="Istorija treninga" variant="action" onPress={() => navigation.navigate('TrainingHistory')} />
             <Button title="Zauzetost teretane" variant="action" onPress={() => navigation.navigate('GymOccupancy')} />
             <Button title="Sačuvane objave" variant="action" onPress={() => navigation.navigate('SavedPosts')} />
           </>
