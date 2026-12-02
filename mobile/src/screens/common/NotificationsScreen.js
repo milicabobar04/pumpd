@@ -3,6 +3,7 @@ import {
   View,
   Text,
   FlatList,
+  ScrollView,
   Pressable,
   RefreshControl,
   ActivityIndicator,
@@ -22,6 +23,7 @@ import {
   useFollowRequests,
   hasFollowRequestsContent,
 } from '../trainer/FollowRequestsSection';
+import { TrainerGroupRequestsList } from '../trainer/TrainerGroupRequestsList';
 
 const { colors, fonts, spacing, borderRadius, typography } = theme;
 const MAX_FONT_SCALE = 1.3;
@@ -104,17 +106,11 @@ const MarkAllReadButton = ({ onPress }) => (
 const setSeen = (list, predicate) =>
   list.map((n) => (predicate(n) ? { ...n, isSeen: true } : n));
 
-export default function NotificationsScreen() {
+function NotificationsList({ style }) {
   const [notifications, setNotifications] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(null);
-
-  // Trener na vrhu vidi i zahtjeve za praćenje (SU-32, SU-33). Za ostale uloge hook ne radi ništa.
-  const { role } = useAuth();
-  const isTrainer = role === 'TRAINER';
-  const followRequests = useFollowRequests(isTrainer);
-  const { reload: reloadFollowRequests, refresh: refreshFollowRequests } = followRequests;
 
   const loadNotifications = useCallback(async () => {
     setLoadError(null);
@@ -125,10 +121,9 @@ export default function NotificationsScreen() {
     }
   }, []);
 
-  // Obavještenja i zahtjevi se učitavaju nezavisno: greška jedne rute ne sakriva drugu sekciju
   useEffect(() => {
-    Promise.allSettled([loadNotifications(), reloadFollowRequests()]).finally(() => setLoading(false));
-  }, [loadNotifications, reloadFollowRequests]);
+    loadNotifications().finally(() => setLoading(false));
+  }, [loadNotifications]);
 
   const retry = async () => {
     setLoading(true);
@@ -138,11 +133,10 @@ export default function NotificationsScreen() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await Promise.allSettled([loadNotifications(), refreshFollowRequests()]);
+    await loadNotifications();
     setRefreshing(false);
   };
 
-  // Optimistično ažuriranje: stavka odmah postaje pročitana; ako zahtjev padne, vraća se na nepročitano.
   const markOneAsRead = async (item) => {
     const id = item.notificationId;
     setNotifications((prev) => setSeen(prev, (n) => n.notificationId === id));
@@ -171,64 +165,44 @@ export default function NotificationsScreen() {
 
   if (loading && !notifications) {
     return (
-      <View style={[styles.screen, styles.centered]}>
+      <View style={[styles.screen, styles.centered, style]}>
         <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Učitavanje obavještenja" />
       </View>
     );
   }
 
-  // Trener i bez obavještenja vidi zahtjeve; greška obavještenja je tada u listi ispod njih
-  if (!notifications && !isTrainer) {
+  if (!notifications) {
     return (
-      <View style={styles.screen}>
+      <View style={[styles.screen, style]}>
         <ErrorMessage error={loadError} onRetry={retry} />
       </View>
     );
   }
 
-  const notificationsFailed = !notifications;
-  const hasUnread = (notifications ?? []).some((n) => n.isSeen === false);
+  const hasUnread = notifications.some((n) => n.isSeen === false);
 
-  const standardHeader =
-    (loadError && !notificationsFailed) || hasUnread ? (
+  const header =
+    loadError || hasUnread ? (
       <View style={styles.header}>
-        {loadError && !notificationsFailed ? <ErrorMessage error={loadError} inline style={styles.inlineError} /> : null}
+        {loadError ? <ErrorMessage error={loadError} inline style={styles.inlineError} /> : null}
         {hasUnread ? <MarkAllReadButton onPress={markAllAsRead} /> : null}
       </View>
     ) : null;
 
-  const showFollowRequests = isTrainer && hasFollowRequestsContent(followRequests);
-
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, style]}>
       <FlatList
-        data={notifications ?? []}
+        data={notifications}
         keyExtractor={(item, index) => String(item.notificationId ?? index)}
         renderItem={({ item }) => <NotificationItem item={item} onPress={markOneAsRead} />}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          showFollowRequests ? (
-            <View style={styles.header}>
-              <FollowRequestsSection state={followRequests} />
-              <Text style={styles.sectionTitle} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                Obavještenja
-              </Text>
-              {standardHeader}
-            </View>
-          ) : (
-            standardHeader
-          )
-        }
+        ListHeaderComponent={header}
         ListEmptyComponent={
-          notificationsFailed ? (
-            <ErrorMessage error={loadError} onRetry={retry} />
-          ) : (
-            <EmptyState
-              icon="notifications-off-outline"
-              title="Nema obavještenja"
-              message="Ovdje će se pojaviti nova obavještenja."
-            />
-          )
+          <EmptyState
+            icon="notifications-off-outline"
+            title="Nema obavještenja"
+            message="Ovdje će se pojaviti nova obavještenja."
+          />
         }
         refreshControl={
           <RefreshControl
@@ -242,6 +216,132 @@ export default function NotificationsScreen() {
       />
     </View>
   );
+}
+
+function FollowRequestsTab({ state, style }) {
+  const [refreshing, setRefreshing] = useState(false);
+  const { requests, loadError, reload, refresh } = state;
+
+  const retry = () => reload();
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refresh();
+    setRefreshing(false);
+  };
+
+  if (!requests && !loadError) {
+    return (
+      <View style={[styles.screen, styles.centered, style]}>
+        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Učitavanje zahtjeva za praćenje" />
+      </View>
+    );
+  }
+
+  if (!requests) {
+    return (
+      <View style={[styles.screen, style]}>
+        <ErrorMessage error={loadError} onRetry={retry} />
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      style={[styles.screen, style]}
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+          progressBackgroundColor={colors.surface}
+        />
+      }
+    >
+      {hasFollowRequestsContent(state) ? (
+        <FollowRequestsSection state={state} />
+      ) : (
+        <EmptyState
+          icon="person-add-outline"
+          title="Nema zahtjeva"
+          message="Nema zahtjeva za praćenje na čekanju."
+        />
+      )}
+    </ScrollView>
+  );
+}
+
+const TRAINER_TABS = [
+  { key: 'notifications', label: 'Obavještenja' },
+  { key: 'follow', label: 'Praćenje' },
+  { key: 'trainings', label: 'Treninzi' },
+];
+
+const TabBar = ({ active, counts, onChange }) => (
+  <View style={styles.tabBar} accessibilityRole="tablist">
+    {TRAINER_TABS.map((tab) => {
+      const selected = tab.key === active;
+      const count = counts[tab.key];
+      return (
+        <Pressable
+          key={tab.key}
+          onPress={() => onChange(tab.key)}
+          style={({ pressed }) => [styles.tab, selected && styles.tabSelected, pressed && styles.pressed]}
+          accessibilityRole="tab"
+          accessibilityState={{ selected }}
+          accessibilityLabel={count ? `${tab.label}, ${count} na čekanju` : tab.label}
+        >
+          <Text
+            style={[styles.tabText, selected && styles.tabTextSelected]}
+            numberOfLines={1}
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+          >
+            {tab.label}
+          </Text>
+          {count ? (
+            <View style={styles.tabBadge}>
+              <Text style={styles.tabBadgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {count}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      );
+    })}
+  </View>
+);
+
+function TrainerNotifications() {
+  const [active, setActive] = useState('notifications');
+  const [groupCount, setGroupCount] = useState(0);
+  const followRequests = useFollowRequests(true);
+  const { reload: reloadFollowRequests } = followRequests;
+
+  useEffect(() => {
+    reloadFollowRequests();
+  }, [reloadFollowRequests]);
+
+  const counts = {
+    follow: followRequests.requests?.length ?? 0,
+    trainings: groupCount,
+  };
+  const hidden = (key) => (key === active ? null : styles.hidden);
+
+  return (
+    <View style={styles.screen}>
+      <TabBar active={active} counts={counts} onChange={setActive} />
+      <NotificationsList style={hidden('notifications')} />
+      <FollowRequestsTab state={followRequests} style={hidden('follow')} />
+      <TrainerGroupRequestsList onCountChange={setGroupCount} style={hidden('trainings')} />
+    </View>
+  );
+}
+
+export default function NotificationsScreen() {
+  const { role } = useAuth();
+  return role === 'TRAINER' ? <TrainerNotifications /> : <NotificationsList />;
 }
 
 const styles = StyleSheet.create({
@@ -264,9 +364,54 @@ const styles = StyleSheet.create({
   header: {
     gap: spacing.px8,
   },
-  sectionTitle: {
-    ...typography.sectionTitle,
+  hidden: {
+    display: 'none',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    marginHorizontal: spacing.px16,
     marginTop: spacing.px12,
+    padding: spacing.px4,
+    gap: spacing.px4,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.px10,
+  },
+  tab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.px6,
+    minHeight: 40,
+    paddingHorizontal: spacing.px6,
+    borderRadius: borderRadius.px8,
+  },
+  tabSelected: {
+    backgroundColor: colors.primary,
+  },
+  tabText: {
+    ...typography.body,
+    fontFamily: fonts.inter500,
+    fontSize: 14,
+    color: colors.textLight,
+    flexShrink: 1,
+  },
+  tabTextSelected: {
+    color: colors.background,
+  },
+  tabBadge: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: spacing.px6,
+    borderRadius: borderRadius.px10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentRed,
+  },
+  tabBadgeText: {
+    fontFamily: fonts.inter600,
+    fontSize: 12,
+    color: colors.textPrimary,
   },
   markAll: {
     flexDirection: 'row',

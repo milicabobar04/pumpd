@@ -41,7 +41,7 @@ export function MemberTrainingsStack() {
       {planScreens}
       {/* Grupni termini: pregled, prijava i odjava (SU-18, SU-19, SU-20) */}
       <Stack.Screen name="MemberGroupSessions" component={GroupTrainingsScreen} options={{ title: 'Grupni termini' }} />
-      {/* Istorija treninga (SU-24); isti ekran je i u RootNavigator-u kao "TrainingHistory" (sa Profila) */}
+      {/* Istorija treninga (SU-24), otvara se iz menija taba Treninzi */}
       <Stack.Screen name="MemberHistory" component={TrainingHistoryScreen} options={{ title: 'Istorija treninga' }} />
     </Stack.Navigator>
   );
