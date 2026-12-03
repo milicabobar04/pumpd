@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 import { Button, ConfirmDialog, EmptyState, ErrorMessage } from '../../components';
 import { theme } from '../../theme';
 import { getPlan, deletePlan } from '../../services/trainingPlansService';
@@ -87,7 +88,20 @@ export default function PlanDetailsScreen({ navigation, route }) {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>{plan.name}</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>{plan.name}</Text>
+          <Pressable
+            onPress={() => setConfirmOpen(true)}
+            disabled={deleting}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Obriši plan"
+            accessibilityState={{ disabled: deleting }}
+            style={({ pressed }) => pressed && styles.pressed}
+          >
+            <Ionicons name="trash-outline" size={22} color={colors.error} />
+          </Pressable>
+        </View>
         <Text style={styles.meta} maxFontSizeMultiplier={MAX_FONT_SCALE}>Trajanje: {plan.durationMinutes} min</Text>
         {plan.description ? (
           <Text style={styles.description} maxFontSizeMultiplier={MAX_FONT_SCALE}>{plan.description}</Text>
@@ -112,7 +126,6 @@ export default function PlanDetailsScreen({ navigation, route }) {
 
         <Button title="Uredi plan" variant="action" onPress={() => navigation.navigate('PlanForm', { planId })}
           style={styles.centerButton} />
-        <Button title="Obriši plan" variant="danger" onPress={() => setConfirmOpen(true)} style={styles.centerButton} />
       </ScrollView>
 
       <ConfirmDialog
@@ -133,7 +146,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   centered: { alignItems: 'center', justifyContent: 'center', gap: spacing.px16, padding: spacing.px24 },
   content: { flexGrow: 1, padding: spacing.px24, gap: spacing.px12 },
-  title: { ...typography.screenTitle, color: colors.primary },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.px12 },
+  title: { ...typography.screenTitle, color: colors.primary, flex: 1 },
+  pressed: { opacity: 0.6 },
   meta: { ...typography.body },
   description: { ...typography.body, color: colors.textMuted },
   sectionTitle: { ...typography.sectionTitle, marginTop: spacing.px8 },

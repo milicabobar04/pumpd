@@ -46,3 +46,46 @@ export function nowLocalDateTime() {
   const t = new Date();
   return `${todayIso()}T${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
 }
+
+// 'hh:mm' ili 'h:mm' -> 'hh:mm'; neispravno vrijeme -> null
+export function parseTime(text) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(text).trim());
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (h > 23 || m > 59) return null;
+  return `${pad(h)}:${pad(m)}`;
+}
+
+// 'gggg-mm-ddThh:mm:ss' -> 'hh:mm'
+export function timeOf(iso) {
+  return iso ? String(iso).slice(11, 16) : '';
+}
+
+// Kraj termina: početak + trajanje u minutama -> 'hh:mm'
+export function endTime(iso, minutes) {
+  const [h, m] = timeOf(iso).split(':').map(Number);
+  const total = h * 60 + m + minutes;
+  return `${pad(Math.floor(total / 60) % 24)}:${pad(total % 60)}`;
+}
+
+const WEEKDAY_NAMES = ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'];
+const WEEKDAY_SHORT = ['Ne', 'Po', 'Ut', 'Sr', 'Če', 'Pe', 'Su'];
+
+// 0 = nedjelja ... 6 = subota, za 'gggg-mm-dd' ili 'gggg-mm-ddThh:mm:ss'
+function weekdayIndex(iso) {
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).getDay();
+}
+
+// 'gggg-mm-dd...' -> 'Srijeda'
+export const weekdayName = (iso) => WEEKDAY_NAMES[weekdayIndex(iso)];
+
+// 'gggg-mm-dd...' -> 'Sr'
+export const weekdayShort = (iso) => WEEKDAY_SHORT[weekdayIndex(iso)];
+
+// Ponedjeljak sedmice u kojoj je datum, kao 'gggg-mm-dd'
+export function weekStartIso(iso) {
+  const day = weekdayIndex(iso);
+  return addDaysIso(iso, day === 0 ? -6 : 1 - day);
+}

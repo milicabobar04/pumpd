@@ -1,11 +1,11 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import PlaceholderScreen from '../screens/common/PlaceholderScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 import { tabScreenOptions, tabIcon } from './tabOptions';
 import { TrainerPlansStack } from './PlansStack';
-
+import TrainerScheduleStack from './TrainerScheduleStack';
+import TrainerGroupsStack from './TrainerGroupsStack';
 
 const Tab = createBottomTabNavigator();
 
@@ -14,9 +14,8 @@ export default function TrainerTabs() {
     <Tab.Navigator screenOptions={tabScreenOptions}>
       <Tab.Screen
         name="TrainerGroups"
-        component={PlaceholderScreen}
-        options={{ title: 'Moje grupe', tabBarIcon: tabIcon('people-outline', 'people') }}
-        initialParams={{ opis: 'Grupe, članovi grupa i zahtjevi za prijavu', rute: '10.8–10.13', faza: 4 }}
+        component={TrainerGroupsStack}
+        options={{ title: 'Moje grupe', headerShown: false, tabBarIcon: tabIcon('people-outline', 'people') }}
       />
       <Tab.Screen
         name="TrainerPlans"
@@ -29,9 +28,8 @@ export default function TrainerTabs() {
       />
       <Tab.Screen
         name="TrainerSchedule"
-        component={PlaceholderScreen}
-        options={{ title: 'Raspored', tabBarIcon: tabIcon('calendar-outline', 'calendar') }}
-        initialParams={{ opis: 'Dnevni raspored i termini', rute: '10.4–10.7', faza: 4 }}
+        component={TrainerScheduleStack}
+        options={{ title: 'Raspored', headerShown: false, tabBarIcon: tabIcon('calendar-outline', 'calendar') }}
       />
       <Tab.Screen
         name="TrainerProfile"

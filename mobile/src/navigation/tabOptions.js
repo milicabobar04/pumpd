@@ -26,3 +26,8 @@ export const tabIcon = (name, focusedName = name, IconSet = Ionicons) => ({
 }) => (
     <IconSet name={focused ? focusedName : name} size={size} color={color}/>
 );
+
+export const stackScreenOptions = {
+  header: ({ navigation, back }) => <AppHeader navigation={navigation} showBack={!!back} />,
+  animation: 'slide_from_right',
+};

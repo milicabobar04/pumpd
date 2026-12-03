@@ -2,14 +2,15 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AppHeader } from '../components';
 import MenuScreen from '../screens/common/MenuScreen';
-import PlaceholderScreen from '../screens/common/PlaceholderScreen';
 import MembersScreen from '../screens/worker/MembersScreen';
 import MemberDetailsScreen from '../screens/worker/MemberDetailsScreen';
 import AddMemberScreen from '../screens/worker/AddMemberScreen';
 import MemberMembershipScreen from '../screens/worker/MemberMembershipScreen';
 import ScanQrScreen from '../screens/worker/ScanQrScreen';
+import GroupSessionsScreen from '../screens/worker/GroupSessionsScreen';
 
 const Stack = createNativeStackNavigator();
+
 
 const WORKER_MENU = [
   { label: 'Pregled svih članova', screen: 'WorkerMembers', icon: 'account-group', iconSet: 'mci' },
@@ -41,12 +42,8 @@ export default function WorkerStack() {
       />
       <Stack.Screen name="WorkerMemberMembership" component={MemberMembershipScreen} options={{ title: 'Članarina' }} />
       <Stack.Screen name="WorkerScanQr" component={ScanQrScreen} options={{ title: 'Skeniranje QR koda' }} />
-      <Stack.Screen
-        name="WorkerGroups"
-        component={PlaceholderScreen}
-        options={{ title: 'Pregled grupa' }}
-        initialParams={{ opis: 'Pregled svih grupnih termina', rute: '9.1 (SU-43)', faza: 4 }}
-      />
+      <Stack.Screen name="WorkerGroups" component={GroupSessionsScreen} options={{ title: 'Pregled grupa' }} />
+
     </Stack.Navigator>
   );
 }

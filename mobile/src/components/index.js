@@ -12,3 +12,7 @@ export { AccountCreated } from './AccountCreated';
 export { StarRating } from './StarRating';
 export { ReviewCard } from './ReviewCard';
 export { PostCard } from './PostCard';
+export { DayPicker, dayLabel } from './DayPicker';
+export { ScreenHero } from './ScreenHero';
+export { SearchBar } from './SearchBar';
+export { AddCard } from './AddCard';
