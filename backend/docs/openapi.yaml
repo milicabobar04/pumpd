@@ -645,7 +645,7 @@ paths:
                   properties:
                     notificationId: { type: integer }
                     content: { type: string }
-                    date: { type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$' }
+                    date: { type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$', example: '2026-11-24T18:00:00' }
                     isSeen: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -1527,7 +1527,7 @@ paths:
                   properties:
                     sessionId: { type: integer }
                     name: { type: string }
-                    startTime: { type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$' }
+                    startTime: { type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$', example: '2026-12-01T18:00:00' }
                     durationMinutes: { type: integer }
                     enrolledCount: { type: integer }
                     maxMembers: { type: integer }
@@ -1672,7 +1672,7 @@ paths:
                     groupId: { type: integer }
                     sessionId: { type: integer }
                     name: { type: string }
-                    startTime: { type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$' }
+                    startTime: { type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$', example: '2026-12-01T18:00:00' }
                     memberCount: { type: integer }
                     maxMembers: { type: integer }
         '401':
