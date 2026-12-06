@@ -22,10 +22,11 @@ public class ProfilService {
 	
 
 	public ProfilService(NalogRepository nalogRepository, ClanRepository clanRepository,
-			KorisnikService korisnikService, Clock clock) {
+			TrenerRepository trenerRepository, KorisnikService korisnikService, Clock clock) {
 		super();
 		this.nalogRepository = nalogRepository;
 		this.clanRepository = clanRepository;
+		this.trenerRepository = trenerRepository;
 		this.korisnikService = korisnikService;
 		this.clock = clock;
 	}
@@ -37,6 +38,7 @@ public class ProfilService {
 
     private final NalogRepository nalogRepository;
     private final ClanRepository clanRepository;
+    private final TrenerRepository trenerRepository;
     private final KorisnikService korisnikService;
     private final Clock clock;
 	
@@ -49,11 +51,17 @@ public class ProfilService {
         Integer godinaRodjenja = null;
         Double tezina = null;
         Double visina = null;
+        // godina rođenja, težina i visina postoje za člana i trenera; radnik i administrator ih nemaju (null)
         if (uloga == Uloga.MEMBER) {
             Clan clan = ucitajClana(idNalog);
             godinaRodjenja = clan.getDatumRodjenja() == null ? null : clan.getDatumRodjenja().getYear();
             tezina = clan.getTjelesnaTezina();
             visina = clan.getVisina();
+        } else if (uloga == Uloga.TRAINER) {
+            Trener trener = ucitajTrenera(idNalog);
+            godinaRodjenja = trener.getDatumRodjenja() == null ? null : trener.getDatumRodjenja().getYear();
+            tezina = trener.getTjelesnaTezina();
+            visina = trener.getVisina();
         }
         return new ProfilDto(nalog.getId(), nalog.getIme(), nalog.getPrezime(), nalog.getEmail(),
                 godinaRodjenja, tezina, visina, uloga, nalog.isMoraPromijenitiLozinku());
@@ -74,6 +82,13 @@ public class ProfilService {
             clan.setVisina(zahtjev.height());
             clan.setDatumRodjenja(datumIzGodine(zahtjev.birthYear(), clan.getDatumRodjenja()));
             clanRepository.save(clan);
+        } else if (uloga == Uloga.TRAINER) {
+            provjeriMjere(zahtjev);
+            Trener trener = ucitajTrenera(idNalog);
+            trener.setTjelesnaTezina(zahtjev.weight());
+            trener.setVisina(zahtjev.height());
+            trener.setDatumRodjenja(datumIzGodine(zahtjev.birthYear(), trener.getDatumRodjenja()));
+            trenerRepository.save(trener);
         }
 
         nalog.setIme(ime);
@@ -133,6 +148,11 @@ public class ProfilService {
     private Clan ucitajClana(Integer idNalog) {
         return clanRepository.findById(idNalog).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clan ne postoji."));
+    }
+
+    private Trener ucitajTrenera(Integer idNalog) {
+        return trenerRepository.findById(idNalog).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Trener ne postoji."));
     }
 
     private ResponseStatusException neispravno(String poruka) {

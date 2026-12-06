@@ -16,28 +16,35 @@ import org.etf.pumpd.dto.ProfilDto;
 import org.etf.pumpd.dto.ProfilIzmjenaZahtjev;
 import org.etf.pumpd.entity.Clan;
 import org.etf.pumpd.entity.Nalog;
+import org.etf.pumpd.entity.Trener;
 import org.etf.pumpd.enums.Uloga;
 import org.etf.pumpd.repository.ClanRepository;
 import org.etf.pumpd.repository.NalogRepository;
+import org.etf.pumpd.repository.TrenerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class ProfilServiceTest {
 
     private NalogRepository nalogRepository;
     private ClanRepository clanRepository;
+    private TrenerRepository trenerRepository;
     private KorisnikService korisnikService;
     private ProfilService servis;
 
     private Nalog nalog;
     private Clan clan;
+    private Trener trener;
 
     @BeforeEach
     void postavi() {
         nalogRepository = mock(NalogRepository.class);
         clanRepository = mock(ClanRepository.class);
+        trenerRepository = mock(TrenerRepository.class);
         korisnikService = mock(KorisnikService.class);
-        servis = new ProfilService(nalogRepository, clanRepository, korisnikService, SAT);
+        servis = new ProfilService(nalogRepository, clanRepository, trenerRepository, korisnikService, SAT);
 
         nalog = new Nalog("Amar", "Hodžić", "clan1@pumpd.local", "hash");
         nalog.setId(5);
@@ -45,6 +52,10 @@ class ProfilServiceTest {
 
         when(nalogRepository.findById(5)).thenReturn(Optional.of(nalog));
         when(clanRepository.findById(5)).thenReturn(Optional.of(clan));
+        // isti nalog 5 kao trener, za testove u kojima je prijavljen kao TRAINER
+        trener = new Trener(nalog, 85.5, 182.0, "Kondicioni trener");
+        trener.setDatumRodjenja(LocalDate.of(1990, 6, 3));
+        when(trenerRepository.findById(5)).thenReturn(Optional.of(trener));
     }
 
     private void prijavljenKao(Uloga uloga) {
@@ -83,16 +94,44 @@ class ProfilServiceTest {
     }
 
     @Test
-    void trenerDobijaNullZaGodinuTezinuIVisinu() {
+    void trenerVidiSvojuGodinuTezinuIVisinu() {
         prijavljenKao(Uloga.TRAINER);
+
+        ProfilDto profil = servis.mojProfil(5);
+
+        assertEquals(1990, profil.birthYear());
+        assertEquals(85.5, profil.weight());
+        assertEquals(182.0, profil.height());
+        assertEquals(Uloga.TRAINER, profil.role());
+        verify(clanRepository, never()).findById(any());
+    }
+
+    @Test
+    void trenerBezUnesenihMjeraDobijaNull() {
+        prijavljenKao(Uloga.TRAINER);
+        Trener bezMjera = new Trener(nalog, null, null, null);
+        when(trenerRepository.findById(5)).thenReturn(Optional.of(bezMjera));
 
         ProfilDto profil = servis.mojProfil(5);
 
         assertNull(profil.birthYear());
         assertNull(profil.weight());
         assertNull(profil.height());
-        assertEquals(Uloga.TRAINER, profil.role());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Uloga.class, names = {"WORKER", "ADMIN"})
+    void radnikIAdminDobijajuNullZaGodinuTezinuIVisinu(Uloga uloga) {
+        prijavljenKao(uloga);
+
+        ProfilDto profil = servis.mojProfil(5);
+
+        assertNull(profil.birthYear());
+        assertNull(profil.weight());
+        assertNull(profil.height());
+        assertEquals(uloga, profil.role());
         verify(clanRepository, never()).findById(any());
+        verify(trenerRepository, never()).findById(any());
     }
 
     @Test
@@ -147,17 +186,67 @@ class ProfilServiceTest {
     }
 
     @Test
-    void trenerMijenjaSamoImeIPrezimeADrugaPoljaSeIgnorisu() {
+    void trenerMijenjaImeGodinuTezinuIVisinu() {
         prijavljenKao(Uloga.TRAINER);
 
-        // godina je neispravna, ali se za trenera ne provjerava jer se ne koristi
-        servis.izmijeniProfil(5, zahtjev("Marko", "Petrović", 1500, -3.0, 9999.0));
+        servis.izmijeniProfil(5, zahtjev("Marko", "Petrović", 1988, 90.0, 185.5));
 
         assertEquals("Marko", nalog.getIme());
         assertEquals("Petrović", nalog.getPrezime());
+        assertEquals(LocalDate.of(1988, 1, 1), trener.getDatumRodjenja());
+        assertEquals(90.0, trener.getTjelesnaTezina());
+        assertEquals(185.5, trener.getVisina());
+        assertEquals("Kondicioni trener", trener.getOpis(), "opis se kroz profil ne mijenja");
+        verify(trenerRepository).save(trener);
+        verify(nalogRepository).save(nalog);
+        verify(clanRepository, never()).findById(any());
+    }
+
+    @Test
+    void trenerZadrzavaPunDatumKadaSeGodinaNePromijeni() {
+        prijavljenKao(Uloga.TRAINER);
+
+        servis.izmijeniProfil(5, zahtjev("Marko", "Petrović", 1990, 85.5, 182.0));
+
+        assertEquals(LocalDate.of(1990, 6, 3), trener.getDatumRodjenja());
+    }
+
+    @Test
+    void trenerNullVrijednostimaBriseMjere() {
+        prijavljenKao(Uloga.TRAINER);
+
+        servis.izmijeniProfil(5, zahtjev("Marko", "Petrović", null, null, null));
+
+        assertNull(trener.getDatumRodjenja());
+        assertNull(trener.getTjelesnaTezina());
+        assertNull(trener.getVisina());
+    }
+
+    @Test
+    void neispravneMjereTreneraSuNeispravne() {
+        prijavljenKao(Uloga.TRAINER);
+
+        assertStatus(400, () -> servis.izmijeniProfil(5, zahtjev("A", "B", 1500, 80.0, 180.0)));
+        assertStatus(400, () -> servis.izmijeniProfil(5, zahtjev("A", "B", 2027, 80.0, 180.0)));
+        assertStatus(400, () -> servis.izmijeniProfil(5, zahtjev("A", "B", 1990, -3.0, 180.0)));
+        assertStatus(400, () -> servis.izmijeniProfil(5, zahtjev("A", "B", 1990, 80.0, 9999.0)));
+        verify(trenerRepository, never()).save(any());
+        verify(nalogRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Uloga.class, names = {"WORKER", "ADMIN"})
+    void radnikIAdminMijenjajuSamoImeIPrezimeADrugaPoljaSeIgnorisu(Uloga uloga) {
+        prijavljenKao(uloga);
+
+        // godina je neispravna, ali se za radnika i administratora ne provjerava jer se ne koristi
+        servis.izmijeniProfil(5, zahtjev("Ana", "Anić", 1500, -3.0, 9999.0));
+
+        assertEquals("Ana", nalog.getIme());
+        assertEquals("Anić", nalog.getPrezime());
         verify(nalogRepository).save(nalog);
         verify(clanRepository, never()).save(any());
-        verify(clanRepository, never()).findById(any());
+        verify(trenerRepository, never()).save(any());
     }
 
     @Test

@@ -93,6 +93,9 @@ paths:
   /users/my-profile:
     get:
       summary: Pregled sopstvenog naloga (SU-06) 
+      description: >
+        Svi prijavljeni korisnici. birthYear, weight i height imaju član i trener; za radnika i
+        administratora su uvijek null.
       tags: [ Nalog i profil ]
       responses:
         '200':
@@ -105,6 +108,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     put:
       summary: Uređivanje naloga (SU-08) 
+      description: >
+        Svi prijavljeni korisnici. name i surname su obavezni (do 45 znakova). Član i trener mijenjaju
+        i birthYear (1900 do tekuće godine), weight (veće od 0, najviše 500 kg) i height (veće od 0,
+        najviše 300 cm); null briše vrijednost. Za radnika i administratora se ta tri polja ignorišu.
       tags: [ Nalog i profil ]
       requestBody:
         required: true
