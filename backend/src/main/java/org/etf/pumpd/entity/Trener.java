@@ -1,5 +1,7 @@
 package org.etf.pumpd.entity;
 
+import java.time.LocalDate;
+
 import jakarta.persistence.*;
 
 @Entity
@@ -32,6 +34,10 @@ public class Trener {
 	
 	@Column( name="opis", length=500)
 	private String opis;
+
+	/** V9: godina rođenja u profilu (2.1, 2.2), isto kao clan.datumRodjenja. */
+	@Column(name="datumRodjenja")
+	private LocalDate datumRodjenja;
 	
 	protected Trener()
 	{
@@ -81,4 +87,12 @@ public class Trener {
 	
 
 	
+
+	public LocalDate getDatumRodjenja() {
+		return datumRodjenja;
+	}
+
+	public void setDatumRodjenja(LocalDate datumRodjenja) {
+		this.datumRodjenja = datumRodjenja;
+	}
 }
