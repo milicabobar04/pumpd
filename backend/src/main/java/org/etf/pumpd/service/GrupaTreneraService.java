@@ -58,7 +58,9 @@ public class GrupaTreneraService {
 		List<Termin> termini=terminRepository.terminiTrenera(idTrenera);
 		Stream<Termin> predstojeci=termini.stream().filter(t->!t.jePoceo(sada)).sorted(Comparator.comparing(Termin::getVrijeme));
 		Stream<Termin> prosli=termini.stream().filter(t->t.jePoceo(sada)).sorted(Comparator.comparing(Termin::getVrijeme).reversed());
-		return Stream.concat(predstojeci,prosli).map(t->new GrupaDto(t.getGrupa().getId(),t.getId(),t.getGrupa().getNaziv(),t.getVrijeme(),clanUGrupiRepository.brojClanova(t.getGrupa().getId()),t.getGrupa().getMaxClanova())).toList();
+		// broj članova za sve grupe trenera jednim upitom (ne jedan upit po grupi)
+		Map<Integer,Long> brojClanova=clanUGrupiRepository.brojClanovaMapa(termini.stream().map(t->t.getGrupa().getId()).toList());
+		return Stream.concat(predstojeci,prosli).map(t->new GrupaDto(t.getGrupa().getId(),t.getId(),t.getGrupa().getNaziv(),t.getVrijeme(),brojClanova.getOrDefault(t.getGrupa().getId(),0L),t.getGrupa().getMaxClanova())).toList();
 	}
 	
 	@Transactional(readOnly=true)

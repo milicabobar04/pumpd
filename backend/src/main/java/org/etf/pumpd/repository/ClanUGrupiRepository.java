@@ -29,4 +29,19 @@ public interface ClanUGrupiRepository extends JpaRepository<ClanUGrupi,ClanUGrup
 	/** 9.1: broj članova po grupi za više grupa jednim upitom; red = [id grupe, broj]. Grupa bez članova nema red. */
 	@Query("SELECT cg.grupa.id, COUNT(cg) FROM ClanUGrupi cg WHERE cg.grupa.id IN :idGrupa GROUP BY cg.grupa.id")
 	List<Object[]> brojClanovaPoGrupama(@Param("idGrupa") Collection<Integer> idGrupa);
+
+	/**
+	 * Broj članova za više grupa jednim upitom, kao mapa id grupe → broj (grupa bez članova nema
+	 * ključ, pa se čita sa getOrDefault(id, 0L)). Za liste (10.4, 10.8), umjesto jednog upita po grupi.
+	 */
+	default Map<Integer, Long> brojClanovaMapa(Collection<Integer> idGrupa) {
+		if (idGrupa.isEmpty()) {
+			return Map.of();
+		}
+		Map<Integer, Long> mapa = new HashMap<>();
+		for (Object[] red : brojClanovaPoGrupama(idGrupa)) {
+			mapa.put((Integer) red[0], (Long) red[1]);
+		}
+		return mapa;
+	}
 }
