@@ -2,7 +2,7 @@ import apiClient, { API_BASE_URL } from './apiClient';
 
 const asList = (data) => (Array.isArray(data) ? data : []);
 
-// Objave od najnovije (8.1, 8.4). Server ih već šalje tim redom, ali mock server ne mora.
+// Objave od najnovije (8.1, 8.4). Server ih već šalje tim redom; sortiranje je samo osigurač.
 // postTimestamp je 'gggg-mm-ddThh:mm:ss' (lokalno vrijeme), pa se poredi kao tekst, bez new Date();
 // pri istom vremenu noviji je veći postId. Ne mijenja ulazni niz.
 const newestFirst = (posts) =>

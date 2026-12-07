@@ -37,7 +37,7 @@ export async function clearSession() {
 }
 
 // Provjera roka važenja JWT tokena bez poziva serveru (polje `exp` u payload-u).
-// Ako token nije JWT (npr. mock server vrati obični string), smatra se važećim,
+// Ako token nije ispravan JWT (nema payload ili se ne može pročitati), smatra se važećim,
 // a server će ga svakako odbiti sa 401 ako ne valja (apiClient tada odjavljuje korisnika).
 export function isTokenExpired(token) {
   try {
