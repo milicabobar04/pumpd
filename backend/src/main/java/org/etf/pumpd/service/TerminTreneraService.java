@@ -48,10 +48,14 @@ public class TerminTreneraService {
 	@Transactional(readOnly=true)
 	public List<TerminRasporedDto> raspored(Integer idTrenera, LocalDate datum) {
 		LocalDate dan = datum != null ? datum : LocalDate.now(clock);
-		return terminRepository.terminiTreneraIzmedju(idTrenera, dan.atStartOfDay(), dan.plusDays(1).atStartOfDay())
-				.stream()
+		List<Termin> termini = terminRepository.terminiTreneraIzmedju(idTrenera, dan.atStartOfDay(),
+				dan.plusDays(1).atStartOfDay());
+		// broj članova za sve termine dana jednim upitom (ne jedan upit po terminu)
+		Map<Integer, Long> brojClanova = clanUGrupiRepository.brojClanovaMapa(
+				termini.stream().map(t -> t.getGrupa().getId()).toList());
+		return termini.stream()
 				.map(t -> new TerminRasporedDto(t.getId(), t.getGrupa().getNaziv(), t.getVrijeme(),
-						t.getTrajanjeMinuta(), clanUGrupiRepository.brojClanova(t.getGrupa().getId()),
+						t.getTrajanjeMinuta(), brojClanova.getOrDefault(t.getGrupa().getId(), 0L),
 						t.getGrupa().getMaxClanova()))
 				.toList();
 	}

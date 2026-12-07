@@ -32,7 +32,9 @@ services:
       baza:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      # prod = produkcijske postavke i provjere; demo = demo podaci za odbranu (db/demo).
+      # Bez demo podataka: u .env postaviti SPRING_PROFILES_ACTIVE=prod (vidi docs/odbrana.md).
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod,demo}
       DB_URL: jdbc:mysql://baza:3306/pumpd?useUnicode=true&characterEncoding=utf8
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}

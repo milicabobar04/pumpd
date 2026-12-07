@@ -58,12 +58,17 @@ docker compose up -d --build
 ```
 
 Prvi put traje nekoliko minuta (preuzimanje i pravljenje). Baza se pravi sama (Flyway), zajedno sa
-demo podacima. Provjera na laptopu:
+demo podacima (profil `demo`, fajl `backend/src/main/resources/db/demo/R__demo_podaci.sql`).
+Provjera na laptopu:
 
 ```bash
 curl http://localhost:8080/api/gym/info
-docker compose logs -f backend      # logovi; treba da piše: The following 1 profile is active: "prod"
+docker compose logs -f backend      # logovi; treba da piše: The following 2 profiles are active: "prod", "demo"
 ```
+
+Demo podaci su relativni u odnosu na dan kada se baza napravi (termini dvije sedmice unazad i
+unaprijed, dolasci u posljednjih 30 dana, članarine koje ističu za nekoliko dana). Zato je najbolje
+bazu napraviti iznova dan ili dva prije odbrane (odjeljak 6, `down -v`).
 
 ## 4. Mreža i telefoni
 
@@ -93,9 +98,29 @@ Svi imaju lozinku `pumpd123` (samo za demonstraciju; vidi `sigurnost.md`, poznat
 | Uloga | Email |
 |---|---|
 | administrator | `admin@pumpd.local` |
-| radnik | `radnik@pumpd.local` |
+| radnik | `radnik@pumpd.local`, `dragana.radic@pumpd.local` |
 | treneri | `trener1@pumpd.local`, `trener2@pumpd.local`, `trener3@pumpd.local` |
 | članovi | `clan1@pumpd.local` … `clan5@pumpd.local` |
+
+Uz profil `demo` (podrazumijevano u `docker-compose.yml`) postoje i nalozi sa realističnim
+podacima, pogodni za prikaz scenarija:
+
+| Uloga | Email | Šta se na njemu vidi |
+|---|---|---|
+| trener | `nikola.jovanovic@pumpd.local` | snaga; pratioci, recenzije, plan „Početni plan snage“ |
+| trener | `maja.ilic@pumpd.local` | joga; termin **večeras u 20:00**, zahtjevi za prijavu na termine, Borisov zahtjev za praćenje |
+| trener | `stefan.maric@pumpd.local` | CrossFit; termin **večeras u 20:30** |
+| trener | `jelena.savic@pumpd.local` | pilates |
+| član | `ana.kovacevic@pumpd.local` | aktivna članarina sa QR kodom, sopstveni plan, feed, sačuvane objave, istorija treninga |
+| član | `luka.babic@pumpd.local`, `dario.popovic@pumpd.local` | trenutno u teretani (zauzetost), izlazak na recepciji |
+| član | `lana.tomic@pumpd.local` | članarina **ističe danas** (još aktivna) |
+| član | `ivan.ristic@pumpd.local` | članarina ističe za 3 dana (obavještenje) |
+| član | `nina.kostic@pumpd.local` | **istekla** članarina: ulazak nije dozvoljen, produženje na recepciji |
+| član | `boris.lazic@pumpd.local` | **bez članarine**; čeka odobrenje praćenja kod Maje |
+
+Ostali demo članovi: `sara.nikolic`, `filip.djuric`, `mia.stojanovic` (godišnja članarina),
+`igor.vukovic`, `tea.markovic` (svi `@pumpd.local`). Administrator vidi i tri prijavljena problema
+u različitim statusima.
 
 ## 6. Svakodnevne komande
 
@@ -114,7 +139,7 @@ Baza i slike objava su u Docker volumima (`baza-podaci`, `slike`), pa prežive g
 
 Na **istom laptopu**, sa **istim telefonima** i hotspotom koji će se koristiti na odbrani:
 
-- [ ] `docker compose up -d --build` prolazi, a u logu je profil `prod`
+- [ ] `docker compose up -d --build` prolazi, a u logu su profili `prod` i `demo`
 - [ ] sa telefona se otvara `http://IP_LAPTOPA:8080/api/gym/info`
 - [ ] prijava u aplikaciji za svaku ulogu (admin, radnik, trener, član)
 - [ ] glavni scenariji po ulogama (članarina i QR kod, ulazak i izlazak, praćenje trenera, objava sa slikom, prijava na termin i prihvatanje, istorija treninga)

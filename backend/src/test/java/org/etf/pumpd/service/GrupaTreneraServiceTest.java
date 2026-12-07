@@ -18,6 +18,7 @@ import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.etf.pumpd.dto.ClanGrupeDto;
@@ -126,7 +127,7 @@ class GrupaTreneraServiceTest {
         Termin prekosutra = postaviId(new Termin(SUTRA_18H.plusDays(1), 60, trener, postaviId(new Grupa("Kasniji", 10, trener), 2)), 12);
         Termin sutra = postaviId(new Termin(SUTRA_18H, 60, trener, postaviId(new Grupa("Raniji", 8, trener), 3)), 13);
         when(terminRepository.terminiTrenera(TRENER)).thenReturn(List.of(prekosutra, sutra, prosli));
-        when(clanUGrupiRepository.brojClanova(3)).thenReturn(5L);
+        when(clanUGrupiRepository.brojClanovaMapa(List.of(2, 3, 1))).thenReturn(Map.of(3, 5L));
 
         List<GrupaDto> grupe = servis.listaGrupa(TRENER);
 
@@ -135,6 +136,8 @@ class GrupaTreneraServiceTest {
         assertEquals(13, grupe.get(0).sessionId());
         assertEquals(5, grupe.get(0).memberCount());
         assertEquals(8, grupe.get(0).maxMembers());
+        assertEquals(0, grupe.get(1).memberCount());                    // grupa bez članova
+        verify(clanUGrupiRepository, never()).brojClanova(anyInt());    // jedan upit za sve grupe
     }
 
     // ------------------------------------------------------------ 10.9 članovi grupe

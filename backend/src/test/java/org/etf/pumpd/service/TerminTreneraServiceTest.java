@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.etf.pumpd.dto.KreiranjeTerminaOdgovor;
@@ -152,7 +153,7 @@ class TerminTreneraServiceTest {
         LocalDate danas = LocalDate.of(2026, 10, 29);
         when(terminRepository.terminiTreneraIzmedju(TRENER, danas.atStartOfDay(), danas.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(t));
-        when(clanUGrupiRepository.brojClanova(50)).thenReturn(4L);
+        when(clanUGrupiRepository.brojClanovaMapa(List.of(50))).thenReturn(Map.of(50, 4L));
 
         List<TerminRasporedDto> raspored = servis.raspored(TRENER, null);
 
@@ -162,6 +163,7 @@ class TerminTreneraServiceTest {
         assertEquals(4, raspored.get(0).enrolledCount());
         assertEquals(12, raspored.get(0).maxMembers());
         assertEquals(75, raspored.get(0).durationMinutes());
+        verify(clanUGrupiRepository, never()).brojClanova(anyInt());    // jedan upit za sve termine
     }
 
     // ------------------------------------------------------------ 10.6 izmjena

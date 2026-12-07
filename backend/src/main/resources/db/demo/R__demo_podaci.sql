@@ -1,0 +1,337 @@
+-- ---------------------------------------------------------------------
+-- Demo podaci za odbranu (Faza 5). Učitavaju se SAMO u profilu "demo" (application-demo.properties),
+-- poslije svih migracija iz db/migration. Testovi ih ne vide: oni rade nad seed podacima iz V4.
+--
+-- Ponovljiva Flyway migracija (R__): izvršava se nakon svih verzija, i ponovo kad se ovaj fajl
+-- promijeni. Zato je svaki upis zaštićen sa NOT EXISTS: ponovno izvršavanje ne pravi duplikate.
+-- Datumi su relativni u odnosu na dan kada se baza napravi, pa su podaci uvijek "aktuelni".
+--
+-- Svi nalozi imaju lozinku pumpd123 (kao seed iz V4). Spisak naloga: docs/odbrana.md, odjeljak 5.
+-- ---------------------------------------------------------------------
+
+SET @lozinka = '$2a$10$v1AZ6pp.ouikgmlNzl/i/OD.yRm78webOYds5oq4UbLtI9amFA6S2';
+
+-- ---------------------------------------------------------------------
+-- Osobe: treneri, članovi (br = redni broj za raspodjelu ispod) i radnik
+-- istek_dana: članarina ističe za toliko dana (0 = danas, negativno = istekla, NULL = nema članarinu);
+-- mjesečna ističe najviše 30 dana od danas (uplata je mjesec ranije, pa nije u budućnosti), > 100 = godišnja
+-- ---------------------------------------------------------------------
+DROP TEMPORARY TABLE IF EXISTS demo_osoba;
+CREATE TEMPORARY TABLE demo_osoba (
+    email     VARCHAR(100) NOT NULL PRIMARY KEY,
+    ime       VARCHAR(45)  NOT NULL,
+    prezime   VARCHAR(45)  NOT NULL,
+    uloga     VARCHAR(10)  NOT NULL,
+    br        INT          NULL,
+    tezina    DECIMAL(5,2) NULL,
+    visina    DECIMAL(5,2) NULL,
+    pol       VARCHAR(10)  NULL,
+    rodjen    DATE         NULL,
+    opis      VARCHAR(500) NULL,
+    istek_dana INT         NULL
+);
+
+INSERT INTO demo_osoba VALUES
+    ('nikola.jovanovic@pumpd.local', 'Nikola', 'Jovanović', 'trener', 1, 88, 186, 'musko', '1990-03-14',
+     'Trener snage i kondicije sa 8 godina iskustva. Specijalnost: slobodni tegovi i pravilna tehnika.', NULL),
+    ('maja.ilic@pumpd.local',        'Maja',   'Ilić',      'trener', 2, 58, 168, 'zensko', '1992-07-22',
+     'Instruktorica joge i mobilnosti. Časovi za početnike i napredne, fokus na disanju i fleksibilnosti.', NULL),
+    ('stefan.maric@pumpd.local',     'Stefan', 'Marić',     'trener', 3, 82, 180, 'musko', '1989-01-09',
+     'CrossFit trener (CF-L2). Intenzivni funkcionalni treninzi u malim grupama.', NULL),
+    ('jelena.savic@pumpd.local',     'Jelena', 'Savić',     'trener', 4, 60, 170, 'zensko', '1994-10-03',
+     'Pilates i core trening, vježbe za zdrava leđa i oporavak nakon povreda.', NULL),
+
+    ('ana.kovacevic@pumpd.local',   'Ana',   'Kovačević', 'clan', 1,  62, 168, 'zensko', '1996-05-12', NULL, 25),
+    ('luka.babic@pumpd.local',      'Luka',  'Babić',     'clan', 2,  84, 183, 'musko',  '1993-11-02', NULL, 20),
+    ('sara.nikolic@pumpd.local',    'Sara',  'Nikolić',   'clan', 3,  57, 165, 'zensko', '2000-02-28', NULL, 28),
+    ('filip.djuric@pumpd.local',    'Filip', 'Đurić',     'clan', 4,  91, 188, 'musko',  '1988-07-19', NULL, 12),
+    ('mia.stojanovic@pumpd.local',  'Mia',   'Stojanović','clan', 5,  55, 162, 'zensko', '1999-09-05', NULL, 200),
+    ('igor.vukovic@pumpd.local',    'Igor',  'Vuković',   'clan', 6,  95, 181, 'musko',  '1985-01-23', NULL, 5),
+    ('tea.markovic@pumpd.local',    'Tea',   'Marković',  'clan', 7,  60, 171, 'zensko', '2002-04-14', NULL, 30),
+    ('dario.popovic@pumpd.local',   'Dario', 'Popović',   'clan', 8,  78, 179, 'musko',  '1997-12-01', NULL, 22),
+    ('lana.tomic@pumpd.local',      'Lana',  'Tomić',     'clan', 9,  59, 166, 'zensko', '1994-06-30', NULL, 0),
+    ('ivan.ristic@pumpd.local',     'Ivan',  'Ristić',    'clan', 10, 86, 184, 'musko',  '1991-08-08', NULL, 3),
+    ('nina.kostic@pumpd.local',     'Nina',  'Kostić',    'clan', 11, 63, 169, 'zensko', '1998-03-17', NULL, -10),
+    ('boris.lazic@pumpd.local',     'Boris', 'Lazić',     'clan', 12, 90, 177, 'musko',  '1980-10-10', NULL, NULL),
+
+    ('dragana.radic@pumpd.local',   'Dragana', 'Radić',   'radnik', NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+
+INSERT INTO nalog (ime, prezime, email, lozinka, aktivan, moraPromijenitiLozinku)
+SELECT o.ime, o.prezime, o.email, @lozinka, 1, 0
+FROM demo_osoba o
+WHERE NOT EXISTS (SELECT 1 FROM nalog n WHERE n.email = o.email);
+
+INSERT INTO trener (nalog_idnalog, tjelesnaTezina, visina, opis, datumRodjenja)
+SELECT n.idnalog, o.tezina, o.visina, o.opis, o.rodjen
+FROM demo_osoba o JOIN nalog n ON n.email = o.email
+WHERE o.uloga = 'trener' AND NOT EXISTS (SELECT 1 FROM trener t WHERE t.nalog_idnalog = n.idnalog);
+
+-- qrKod se ne navodi: baza ga sama generiše (podrazumijevana vrijednost iz V2)
+INSERT INTO clan (nalog_idnalog, tjelesnaTezina, visina, pol, datumRodjenja)
+SELECT n.idnalog, o.tezina, o.visina, o.pol, o.rodjen
+FROM demo_osoba o JOIN nalog n ON n.email = o.email
+WHERE o.uloga = 'clan' AND NOT EXISTS (SELECT 1 FROM clan c WHERE c.nalog_idnalog = n.idnalog);
+
+INSERT INTO zaposleni (nalog_idnalog)
+SELECT n.idnalog FROM demo_osoba o JOIN nalog n ON n.email = o.email
+WHERE o.uloga = 'radnik' AND NOT EXISTS (SELECT 1 FROM zaposleni z WHERE z.nalog_idnalog = n.idnalog);
+INSERT INTO radnik (zaposleni_nalog_idnalog)
+SELECT n.idnalog FROM demo_osoba o JOIN nalog n ON n.email = o.email
+WHERE o.uloga = 'radnik' AND NOT EXISTS (SELECT 1 FROM radnik r WHERE r.zaposleni_nalog_idnalog = n.idnalog);
+
+-- članarine: mjesečna (godišnja za Miu), uplaćena mjesec dana prije isteka
+INSERT INTO clanarina (vrsta, cijena, datumPocetka, datumIsteka, clan_nalog_idnalog)
+SELECT IF(o.istek_dana > 100, 'godisnja', 'mjesecna'), IF(o.istek_dana > 100, 400, 40),
+       DATE_SUB(DATE_ADD(CURDATE(), INTERVAL o.istek_dana DAY), INTERVAL IF(o.istek_dana > 100, 12, 1) MONTH),
+       DATE_ADD(CURDATE(), INTERVAL o.istek_dana DAY), n.idnalog
+FROM demo_osoba o JOIN nalog n ON n.email = o.email
+WHERE o.uloga = 'clan' AND o.istek_dana IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM clanarina c WHERE c.clan_nalog_idnalog = n.idnalog);
+
+-- pomoćne tabele: id trenera i članova po rednom broju
+DROP TEMPORARY TABLE IF EXISTS demo_trener;
+CREATE TEMPORARY TABLE demo_trener AS
+SELECT o.br, n.idnalog AS id FROM demo_osoba o JOIN nalog n ON n.email = o.email WHERE o.uloga = 'trener';
+DROP TEMPORARY TABLE IF EXISTS demo_clan;
+CREATE TEMPORARY TABLE demo_clan AS
+SELECT o.br, n.idnalog AS id, o.ime FROM demo_osoba o JOIN nalog n ON n.email = o.email WHERE o.uloga = 'clan';
+
+-- ---------------------------------------------------------------------
+-- Praćenje: svaki član prati dva trenera; Nina i Boris čekaju odobrenje
+-- ---------------------------------------------------------------------
+INSERT INTO pracenje (trener_nalog_idnalog, clan_nalog_idnalog, DatumPracenja, status)
+SELECT t.id, c.id, DATE_SUB(CURDATE(), INTERVAL 30 - c.br DAY), 'aktivan'
+FROM demo_clan c JOIN demo_trener t ON t.br IN (1 + c.br % 4, 1 + (c.br + 1) % 4)
+WHERE c.br <= 10
+  AND NOT EXISTS (SELECT 1 FROM pracenje p WHERE p.trener_nalog_idnalog = t.id AND p.clan_nalog_idnalog = c.id);
+INSERT INTO pracenje (trener_nalog_idnalog, clan_nalog_idnalog, DatumPracenja, status)
+SELECT t.id, c.id, CURDATE(), 'na_cekanju'
+FROM demo_clan c JOIN demo_trener t ON t.br = c.br - 10
+WHERE c.br IN (11, 12)
+  AND NOT EXISTS (SELECT 1 FROM pracenje p WHERE p.trener_nalog_idnalog = t.id AND p.clan_nalog_idnalog = c.id);
+
+-- ---------------------------------------------------------------------
+-- Recenzije
+-- ---------------------------------------------------------------------
+DROP TEMPORARY TABLE IF EXISTS demo_recenzija;
+CREATE TEMPORARY TABLE demo_recenzija (clan_br INT, trener_br INT, ocjena INT, komentar VARCHAR(500), dana_unazad INT);
+INSERT INTO demo_recenzija VALUES
+    (1, 2, 5, 'Odličan trener, tehnika mi se mnogo popravila.', 12),
+    (4, 1, 5, 'Najbolji trening snage u gradu, sve je dobro objašnjeno.', 9),
+    (2, 3, 4, 'Dinamični treninzi, ponekad malo prebrzo za početnike.', 7),
+    (6, 3, 3, 'Dobro je, ali grupe su ponekad prevelike.', 6),
+    (3, 4, 5, 'Leđa me više ne bole, toplo preporučujem.', 5),
+    (7, 4, 4, 'Korisne vježbe za core, prijatna atmosfera.', 4),
+    (5, 2, 5, 'Maja je strpljiva i sve jasno pokaže. Joga za početnike je super!', 3),
+    (8, 1, 4, 'Dobro organizovani treninzi, uvijek počinju na vrijeme.', 2);
+INSERT INTO recenzija (ocjena, komentar, trener_nalog_idnalog, datum, clan_nalog_idnalog)
+SELECT r.ocjena, r.komentar, t.id, DATE_SUB(CURDATE(), INTERVAL r.dana_unazad DAY), c.id
+FROM demo_recenzija r JOIN demo_clan c ON c.br = r.clan_br JOIN demo_trener t ON t.br = r.trener_br
+WHERE NOT EXISTS (SELECT 1 FROM recenzija x WHERE x.trener_nalog_idnalog = t.id AND x.clan_nalog_idnalog = c.id);
+
+-- ---------------------------------------------------------------------
+-- Termini grupnih treninga: sedmični raspored, dvije sedmice unazad i dvije unaprijed,
+-- plus dva termina večeras. Svaki termin ima svoju grupu.
+-- ---------------------------------------------------------------------
+DROP TEMPORARY TABLE IF EXISTS demo_raspored;
+CREATE TEMPORARY TABLE demo_raspored (trener_br INT, dan INT, pocetak TIME, trajanje INT, naziv VARCHAR(45), opis VARCHAR(500), kapacitet INT);
+INSERT INTO demo_raspored VALUES
+    (1, 1, '07:00', 60, 'Jutarnja snaga',       'Osnovne vježbe sa šipkom za sve nivoe.', 10),
+    (1, 3, '18:00', 60, 'Snaga – gornji dio',   'Potisak, veslanje i zgibovi u malim grupama.', 8),
+    (1, 5, '07:00', 60, 'Jutarnja snaga',       'Osnovne vježbe sa šipkom za sve nivoe.', 10),
+    (2, 2, '18:30', 75, 'Joga za početnike',    'Spora joga, bez predznanja.', 12),
+    (2, 4, '09:00', 60, 'Mobilnost',            'Istezanje i pokretljivost zglobova.', 10),
+    (2, 6, '10:00', 75, 'Vinyasa joga',         'Dinamična joga uz disanje.', 12),
+    (3, 1, '19:00', 60, 'CrossFit WOD',         'Trening dana: snaga, izdržljivost i gimnastika.', 12),
+    (3, 4, '19:00', 60, 'CrossFit WOD',         'Trening dana: snaga, izdržljivost i gimnastika.', 12),
+    (4, 2, '08:00', 50, 'Pilates core',         'Stabilnost trupa i držanje.', 8),
+    (4, 5, '17:30', 50, 'Pilates za leđa',      'Vježbe za zdrava leđa.', 8);
+
+DROP TEMPORARY TABLE IF EXISTS demo_termin;
+CREATE TEMPORARY TABLE demo_termin (
+    rb       INT AUTO_INCREMENT PRIMARY KEY,
+    kljuc    VARCHAR(60),
+    trener_id INT, vrijeme DATETIME, trajanje INT, naziv VARCHAR(45), opis VARCHAR(500), kapacitet INT
+);
+INSERT INTO demo_termin (kljuc, trener_id, vrijeme, trajanje, naziv, opis, kapacitet)
+SELECT CONCAT('__demo:', t.id, ':', DATE_FORMAT(x.vrijeme, '%Y%m%d%H%i')), t.id, x.vrijeme, r.trajanje, r.naziv, r.opis, r.kapacitet
+FROM demo_raspored r JOIN demo_trener t ON t.br = r.trener_br
+JOIN (SELECT -2 AS sedmica UNION ALL SELECT -1 UNION ALL SELECT 0 UNION ALL SELECT 1) s
+JOIN LATERAL (SELECT TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL s.sedmica * 7 + r.dan DAY), r.pocetak) AS vrijeme) x
+ORDER BY x.vrijeme;
+-- dva termina večeras (da raspored za danas nije prazan)
+INSERT INTO demo_termin (kljuc, trener_id, vrijeme, trajanje, naziv, opis, kapacitet)
+SELECT CONCAT('__demo:', t.id, ':', DATE_FORMAT(TIMESTAMP(CURDATE(), v.pocetak), '%Y%m%d%H%i')), t.id,
+       TIMESTAMP(CURDATE(), v.pocetak), v.trajanje, v.naziv, v.opis, v.kapacitet
+FROM (SELECT 2 AS trener_br, TIME('20:00') AS pocetak, 60 AS trajanje, 'Večernja joga' AS naziv,
+             'Opuštajuća joga za kraj dana.' AS opis, 12 AS kapacitet
+      UNION ALL SELECT 3, TIME('20:30'), 60, 'CrossFit WOD', 'Trening dana: snaga, izdržljivost i gimnastika.', 12) v
+JOIN demo_trener t ON t.br = v.trener_br;
+
+-- grupa sa privremenom oznakom u opisu, da se poveže sa svojim terminom
+INSERT INTO grupa (naziv, opis, maxClanova, trener_nalog_idnalog)
+SELECT d.naziv, d.kljuc, d.kapacitet, d.trener_id
+FROM demo_termin d
+WHERE NOT EXISTS (SELECT 1 FROM termin t WHERE t.trener_nalog_idnalog = d.trener_id AND t.Vrijeme = d.vrijeme)
+  AND NOT EXISTS (SELECT 1 FROM grupa g WHERE g.opis = d.kljuc);
+INSERT INTO termin (Vrijeme, Trajanje, sala, trener_nalog_idnalog, grupa_idgrupa)
+SELECT d.vrijeme, d.trajanje, NULL, d.trener_id, g.idgrupa
+FROM demo_termin d JOIN grupa g ON g.opis = d.kljuc
+WHERE NOT EXISTS (SELECT 1 FROM termin t WHERE t.grupa_idgrupa = g.idgrupa)
+ORDER BY d.vrijeme;
+
+-- prijave: prošli termini 5 prisutnih; budući 3 prijavljena, 1 čeka, a svaki treći ima i 1 odbijen zahtjev
+DROP TEMPORARY TABLE IF EXISTS demo_upis;
+CREATE TEMPORARY TABLE demo_upis AS
+SELECT d.kljuc, c.id AS clan_id,
+       CASE WHEN d.vrijeme < NOW() THEN 'prisutan'
+            WHEN k.n <= 2 THEN 'prijavljen'
+            WHEN k.n = 3 THEN 'na_cekanju'
+            ELSE 'odbijen' END AS status,
+       DATE(d.vrijeme) - INTERVAL 3 DAY AS datum
+FROM demo_termin d
+JOIN (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4) k
+JOIN demo_clan c ON c.br = 1 + (d.rb * 3 + k.n * 7) % 10
+WHERE (d.vrijeme < NOW()) OR k.n <= 3 OR (k.n = 4 AND d.rb % 3 = 0);
+
+INSERT INTO clan_u_grupi (clan_nalog_idnalog, grupa_idgrupa, datumPristupanja)
+SELECT u.clan_id, g.idgrupa, LEAST(u.datum, CURDATE())
+FROM demo_upis u JOIN grupa g ON g.opis = u.kljuc
+WHERE u.status IN ('prisutan', 'prijavljen')
+  AND NOT EXISTS (SELECT 1 FROM clan_u_grupi x WHERE x.clan_nalog_idnalog = u.clan_id AND x.grupa_idgrupa = g.idgrupa);
+INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status, datumZahtjeva)
+SELECT t.idtermin, u.clan_id, u.status, LEAST(u.datum, CURDATE())
+FROM demo_upis u JOIN grupa g ON g.opis = u.kljuc JOIN termin t ON t.grupa_idgrupa = g.idgrupa
+WHERE NOT EXISTS (SELECT 1 FROM clan_na_terminu x WHERE x.termin_idtermin = t.idtermin AND x.clan_nalog_idnalog = u.clan_id);
+
+-- privremena oznaka se zamjenjuje pravim opisom
+UPDATE grupa g JOIN demo_termin d ON g.opis = d.kljuc SET g.opis = d.opis;
+
+-- ---------------------------------------------------------------------
+-- Dolasci: posljednjih 30 dana (članovi sa članarinom), a troje je trenutno u teretani
+-- ---------------------------------------------------------------------
+INSERT INTO dolazak (clan_nalog_idnalog, vrijemeUlaska, vrijemeIzlaska)
+SELECT c.id, x.ulaz, x.ulaz + INTERVAL (60 + c.br * 3) MINUTE
+FROM demo_clan c
+JOIN (WITH RECURSIVE dani(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM dani WHERE n < 30) SELECT n FROM dani) d
+JOIN LATERAL (SELECT TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL d.n DAY), ADDTIME('16:00:00', SEC_TO_TIME(c.br * 13 * 60))) AS ulaz) x
+WHERE c.br <= 10 AND (d.n + c.br) % 3 = 0
+  AND NOT EXISTS (SELECT 1 FROM dolazak z WHERE z.clan_nalog_idnalog = c.id AND z.vrijemeUlaska = x.ulaz);
+INSERT INTO dolazak (clan_nalog_idnalog, vrijemeUlaska, vrijemeIzlaska)
+SELECT c.id, NOW() - INTERVAL (c.br * 9) MINUTE, NULL
+FROM demo_clan c
+WHERE c.br IN (2, 5, 8)
+  AND NOT EXISTS (SELECT 1 FROM dolazak z WHERE z.clan_nalog_idnalog = c.id AND z.vrijemeIzlaska IS NULL
+                  AND z.vrijemeUlaska >= CURDATE());
+
+-- ---------------------------------------------------------------------
+-- Planovi treninga (trenerovi i članovi), svaki sa vježbama
+-- ---------------------------------------------------------------------
+DROP TEMPORARY TABLE IF EXISTS demo_plan;
+CREATE TEMPORARY TABLE demo_plan (kljuc VARCHAR(30), vlasnik VARCHAR(10), vlasnik_br INT, naziv VARCHAR(45), opis VARCHAR(500), trajanje INT);
+INSERT INTO demo_plan VALUES
+    ('p1', 'trener', 1, 'Početni plan snage',   'Tri puta sedmično, 8 sedmica. Težinu povećavati postepeno.', 60),
+    ('p2', 'trener', 3, 'Kondicija 3x sedmično','Funkcionalni krug za izdržljivost.', 45),
+    ('p3', 'trener', 2, 'Jutarnja mobilnost',   'Kratka rutina za svako jutro.', 20),
+    ('p4', 'clan',   1, 'Moj plan – noge',      'Ponedjeljak i četvrtak.', 60),
+    ('p5', 'clan',   2, 'Gornji dio tijela',    NULL, 50),
+    ('p6', 'clan',   3, 'Kardio i core',        'Prije posla, 3 puta sedmično.', 40);
+DROP TEMPORARY TABLE IF EXISTS demo_plan_vjezba;
+CREATE TEMPORARY TABLE demo_plan_vjezba (plan_kljuc VARCHAR(30), rb INT, naziv VARCHAR(45), serije INT, ponavljanja INT);
+INSERT INTO demo_plan_vjezba VALUES
+    ('p1', 1, 'Čučanj', 4, 8), ('p1', 2, 'Bench press', 4, 8), ('p1', 3, 'Mrtvo dizanje', 3, 5),
+    ('p1', 4, 'Zgibovi', 3, 8), ('p1', 5, 'Plank (sekunde)', 3, 45),
+    ('p2', 1, 'Burpees', 5, 15), ('p2', 2, 'Box jump', 4, 10), ('p2', 3, 'Kettlebell swing', 4, 15),
+    ('p2', 4, 'Wall ball', 3, 20),
+    ('p3', 1, 'Mačka-krava', 2, 10), ('p3', 2, 'Svjetski najbolji istezanje', 2, 6), ('p3', 3, 'Rotacija kukova', 2, 10),
+    ('p4', 1, 'Čučanj', 4, 10), ('p4', 2, 'Iskorak', 3, 12), ('p4', 3, 'Leg press', 4, 12), ('p4', 4, 'Podizanje na prste', 4, 15),
+    ('p5', 1, 'Bench press', 4, 8), ('p5', 2, 'Veslanje sa šipkom', 4, 10), ('p5', 3, 'Potisak iznad glave', 3, 10),
+    ('p5', 4, 'Biceps pregib', 3, 12),
+    ('p6', 1, 'Traka za trčanje (minuta)', 1, 20), ('p6', 2, 'Plank (sekunde)', 3, 40), ('p6', 3, 'Ruski twist', 3, 20);
+
+INSERT INTO plan_treninga (naziv, opis, datumKreiranja, trener_nalog_idnalog, clan_nalog_idnalog, trajanjeMinuta)
+SELECT p.naziv, p.opis, DATE_SUB(CURDATE(), INTERVAL 10 DAY),
+       IF(p.vlasnik = 'trener', t.id, NULL), IF(p.vlasnik = 'clan', c.id, NULL), p.trajanje
+FROM demo_plan p
+LEFT JOIN demo_trener t ON p.vlasnik = 'trener' AND t.br = p.vlasnik_br
+LEFT JOIN demo_clan c ON p.vlasnik = 'clan' AND c.br = p.vlasnik_br
+WHERE NOT EXISTS (SELECT 1 FROM plan_treninga x WHERE x.naziv = p.naziv
+                  AND (x.trener_nalog_idnalog = t.id OR x.clan_nalog_idnalog = c.id));
+
+DROP TEMPORARY TABLE IF EXISTS demo_plan_id;
+CREATE TEMPORARY TABLE demo_plan_id AS
+SELECT p.kljuc, x.idplanTreninga AS id
+FROM demo_plan p
+LEFT JOIN demo_trener t ON p.vlasnik = 'trener' AND t.br = p.vlasnik_br
+LEFT JOIN demo_clan c ON p.vlasnik = 'clan' AND c.br = p.vlasnik_br
+JOIN plan_treninga x ON x.naziv = p.naziv AND (x.trener_nalog_idnalog = t.id OR x.clan_nalog_idnalog = c.id);
+
+-- svaka vježba plana ima svoj red u tabeli vjezba (kao u aplikaciji); privremena oznaka u opisu
+INSERT INTO vjezba (naziv, opis)
+SELECT v.naziv, CONCAT('__demo_plan:', pi.id, ':', v.rb)
+FROM demo_plan_vjezba v JOIN demo_plan_id pi ON pi.kljuc = v.plan_kljuc
+WHERE NOT EXISTS (SELECT 1 FROM vjezba_u_treningu x WHERE x.plan_treninga_idplanTreninga = pi.id)
+ORDER BY pi.id, v.rb;
+INSERT INTO vjezba_u_treningu (vjezba_idvjezba, plan_treninga_idplanTreninga, brojSerija, brojPonavljanja)
+SELECT x.idvjezba, pi.id, v.serije, v.ponavljanja
+FROM demo_plan_vjezba v JOIN demo_plan_id pi ON pi.kljuc = v.plan_kljuc
+JOIN vjezba x ON x.opis = CONCAT('__demo_plan:', pi.id, ':', v.rb);
+UPDATE vjezba SET opis = NULL WHERE opis LIKE '\_\_demo\_plan:%';
+
+-- ---------------------------------------------------------------------
+-- Objave trenera i sačuvane objave
+-- ---------------------------------------------------------------------
+DROP TEMPORARY TABLE IF EXISTS demo_objava;
+CREATE TEMPORARY TABLE demo_objava (trener_br INT, sati_unazad INT, sadrzaj VARCHAR(500));
+INSERT INTO demo_objava VALUES
+    (1, 20,  'Savjet sedmice: prije čučnja uvijek 5 minuta zagrijavanja kukova i skočnih zglobova.'),
+    (1, 90,  'Od sljedeće sedmice "Snaga – gornji dio" ima dva mjesta više. Prijave u aplikaciji!'),
+    (1, 200, 'Pravilan doručak prije jutarnjeg treninga: lagano, sat vremena ranije.'),
+    (2, 30,  'Večeras večernja joga u 20:00 – ponesite svoju prostirku ako imate.'),
+    (2, 120, 'Disanje je pola joge: 4 sekunde udah, 4 sekunde izdah.'),
+    (2, 260, 'Hvala svima na odličnoj prvoj sedmici "Joge za početnike"!'),
+    (3, 10,  'WOD za večeras: 21-15-9 kettlebell swing i burpees. Vidimo se u 20:30!'),
+    (3, 140, 'Ne zaboravite da se istegnete poslije treninga, sutra će vam biti zahvalni mišići.'),
+    (3, 300, 'Novi rekord grupe u veslanju na 500 m: 1:32. Bravo!'),
+    (4, 60,  'Pet minuta dnevno za leđa: mačka-krava, ptica-pas i plank na koljenima.'),
+    (4, 180, 'Pilates core u utorak počinje u 08:00 umjesto u 08:15.');
+INSERT INTO objava (sadrzaj, vrijeme, slikaPath, trener_nalog_idnalog)
+SELECT o.sadrzaj, NOW() - INTERVAL o.sati_unazad HOUR, NULL, t.id
+FROM demo_objava o JOIN demo_trener t ON t.br = o.trener_br
+WHERE NOT EXISTS (SELECT 1 FROM objava x WHERE x.trener_nalog_idnalog = t.id AND x.sadrzaj = o.sadrzaj);
+
+INSERT INTO sacuvana_objava (clan_nalog_idnalog, objava_idobjava, datumCuvanja)
+SELECT c.id, o.idobjava, CURDATE()
+FROM demo_clan c JOIN objava o ON o.trener_nalog_idnalog = (SELECT id FROM demo_trener WHERE br = 1 + c.br % 4)
+WHERE c.br IN (1, 3, 5)
+  AND o.idobjava = (SELECT MAX(o2.idobjava) FROM objava o2 WHERE o2.trener_nalog_idnalog = o.trener_nalog_idnalog)
+  AND NOT EXISTS (SELECT 1 FROM sacuvana_objava s WHERE s.clan_nalog_idnalog = c.id AND s.objava_idobjava = o.idobjava);
+
+-- ---------------------------------------------------------------------
+-- Obavještenja
+-- ---------------------------------------------------------------------
+INSERT INTO obavjestenje (sadrzaj, datumVrijeme, primalac_nalog_idnalog, posiljalac_nalog_idnalog, procitano)
+SELECT CONCAT('Dobrodošli u Pumpd, ', c.ime, '! Vaš nalog je spreman.'), NOW() - INTERVAL 30 DAY, c.id, NULL, 1
+FROM demo_clan c
+WHERE NOT EXISTS (SELECT 1 FROM obavjestenje x WHERE x.primalac_nalog_idnalog = c.id AND x.sadrzaj LIKE 'Dobrodošli u Pumpd%');
+INSERT INTO obavjestenje (sadrzaj, datumVrijeme, primalac_nalog_idnalog, posiljalac_nalog_idnalog, procitano)
+SELECT CONCAT('Vaša članarina ističe ', DATE_FORMAT(cl.datumIsteka, '%d.%m.%Y.'), ' Produžite je na recepciji.'),
+       NOW() - INTERVAL 2 HOUR, c.id, NULL, 0
+FROM demo_clan c JOIN clanarina cl ON cl.clan_nalog_idnalog = c.id
+WHERE cl.datumIsteka BETWEEN CURDATE() AND CURDATE() + INTERVAL 5 DAY
+  AND NOT EXISTS (SELECT 1 FROM obavjestenje x WHERE x.primalac_nalog_idnalog = c.id AND x.sadrzaj LIKE 'Vaša članarina ističe%');
+
+-- ---------------------------------------------------------------------
+-- Prijavljeni problemi (administrator)
+-- ---------------------------------------------------------------------
+INSERT INTO problem (naslov, opis, status, vrijeme, nalog_idnalog, administrator_zaposleni_nalog_idnalog)
+SELECT p.naslov, p.opis, p.status, NOW() - INTERVAL p.sati HOUR,
+       (SELECT id FROM demo_clan WHERE br = p.clan_br), NULL
+FROM (SELECT 'Pokvarena traka za trčanje br. 3' AS naslov, 'Traka staje nakon par minuta i pokazuje grešku E4.' AS opis,
+             'neobradjen' AS status, 5 AS sati, 2 AS clan_br
+      UNION ALL SELECT 'Nema tople vode u ženskoj svlačionici', 'Od jutros se tuševi ne griju.', 'u_obradi', 28, 3
+      UNION ALL SELECT 'Klima u sali za jogu', 'Klima uređaj je preglasan tokom časa.', 'obradjen', 96, 7) p
+WHERE NOT EXISTS (SELECT 1 FROM problem x WHERE x.naslov = p.naslov);
+
+DROP TEMPORARY TABLE IF EXISTS demo_osoba, demo_trener, demo_clan, demo_recenzija, demo_raspored, demo_termin,
+    demo_upis, demo_plan, demo_plan_vjezba, demo_plan_id, demo_objava;
