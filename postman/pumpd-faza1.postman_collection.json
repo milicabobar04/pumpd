@@ -1,0 +1,2771 @@
+{
+  "info": {
+    "_postman_id": "3894e809-ce88-4e38-9151-29b3b7aad1f7",
+    "name": "pumpd-faza1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "56914619",
+    "_collection_link": "https://go.postman.co/collection/56914619-3894e809-ce88-4e38-9151-29b3b7aad1f7?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "00 Setup",
+      "item": [
+        {
+          "name": "00.1 - Login Member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Uloga je MEMBER\", () => pm.expect(b.role).to.eql(\"MEMBER\"));\r\npm.test(\"Token postoji\", () => pm.expect(b.token).to.be.a(\"string\").and.not.empty);\r\n\r\npm.environment.set(\"tokenMember\", b.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"clan1@pumpd.local\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "00.1 - Login Trainer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\nconst b = pm.response.json();\r\npm.test(\"Uloga je TRAINER\", () => pm.expect(b.role).to.eql(\"TRAINER\"));\r\npm.test(\"Token postoji\", () => pm.expect(b.token).to.be.a(\"string\").and.not.empty);\r\npm.environment.set(\"tokenTrainer\", b.token);\r\npm.environment.set(\"trainerId\", b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTrainer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"trener1@pumpd.local\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "00.1 - Login Worker",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\nconst b = pm.response.json();\r\npm.test(\"Uloga je WORKER\", () => pm.expect(b.role).to.eql(\"WORKER\"));\r\npm.test(\"Token postoji\", () => pm.expect(b.token).to.be.a(\"string\").and.not.empty);\r\npm.environment.set(\"tokenWorker\", b.token);\r\npm.environment.set(\"workerId\", b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenWorker}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"radnik@pumpd.local\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "00.1 - Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\nconst b = pm.response.json();\r\npm.test(\"Uloga je ADMIN\", () => pm.expect(b.role).to.eql(\"ADMIN\"));\r\npm.test(\"Token postoji\", () => pm.expect(b.token).to.be.a(\"string\").and.not.empty);\r\npm.environment.set(\"tokenAdmin\", b.token);\r\npm.environment.set(\"adminId\", b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"admin@pumpd.local\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1.1 Prijava",
+      "item": [
+        {
+          "name": "1.1-01 Correct login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Odgovor ima sva polja iz ugovora\", () => {\r\n    pm.expect(b).to.include.keys(\"id\", \"name\", \"surname\", \"email\", \"role\", \"token\");\r\n});\r\npm.test(\"Email je od prijavljenog korisnika\", () => pm.expect(b.email).to.eql(\"clan1@pumpd.local\"));\r\npm.test(\"Uloga je MEMBER\", () => pm.expect(b.role).to.eql(\"MEMBER\"));\r\npm.test(\"Token postoji\", () => pm.expect(b.token).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"clan1@pumpd.local\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.1-02 Incorrect password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 401\", () => pm.response.to.have.status(401));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(401);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});\r\npm.test(\"Poruka je 'Pogrešan email ili lozinka.'\", () => {\r\n    pm.expect(b.message).to.eql(\"Pogrešan email ili lozinka.\");\r\n});\r\npm.test(\"Nema tokena u odgovoru\", () => pm.expect(b.token).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"clan1@pumpd.local\",\r\n  \"password\": \"{{lozinka}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.1-03 Incorrect username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 401\", () => pm.response.to.have.status(401));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(401);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});\r\npm.test(\"Poruka je 'Pogrešan email ili lozinka.'\", () => {\r\n    pm.expect(b.message).to.eql(\"Pogrešan email ili lozinka.\");\r\n});\r\npm.test(\"Nema tokena u odgovoru\", () => pm.expect(b.token).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"member1@pumpd.local\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.1-04 Username not present",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});\r\npm.test(\"Poruka govori da nedostaje email\", () => {\r\n    pm.expect(b.message).to.include(\"email\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.1-05 Password not present",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});\r\npm.test(\"Poruka govori da nedostaje lozinka\", () => {\r\n    pm.expect(b.message).to.include(\"password\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"clan1@pumpd.local\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.1-06 Not email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});\r\npm.test(\"Poruka govori da email nije ispravan\", () => {\r\n    pm.expect(b.message).to.include(\"Email nije ispravnog formata\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"clan1\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.1-07 Incorrect JSON object",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});\r\npm.test(\"Poruka govori da je format neispravan\", () => {\r\n    pm.expect(b.message).to.include(\"Format zahtjeva\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1.2 Odjava",
+      "item": [
+        {
+          "name": "1.2-01 Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\n\r\npm.test(\"Poruka je 'Uspješna odjava.'\", () => {\r\n    pm.expect(pm.response.json().message).to.eql(\"Uspješna odjava.\");\r\n});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({\r\n    url: pm.environment.get(\"baseUrl\") + \"/api/auth/login\",\r\n    method: \"POST\",\r\n    header: { \"Content-Type\": \"application/json\" },\r\n    body: {\r\n        mode: \"raw\",\r\n        raw: JSON.stringify({ email: \"clan1@pumpd.local\", password: \"pumpd123\" })\r\n    }\r\n}, (err, res) => {\r\n    pm.environment.set(\"tokenLogout\", res.json().token);\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenLogout}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"clan1@pumpd.local\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.2-02 Token expired",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 401\", () => pm.response.to.have.status(401));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(401);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenLogout}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.1-03 No Auth logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 401\", () => pm.response.to.have.status(401));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(401);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"clan1@pumpd.local\",\r\n  \"password\": \"{{lozinka}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2.1 Pregled profila",
+      "item": [
+        {
+          "name": "2.1-01 Member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Profil ima sva polja iz ugovora\", () => {\r\n    pm.expect(b).to.include.keys(\"id\", \"name\", \"surname\", \"email\", \"birthYear\", \"weight\", \"height\", \"role\");\r\n});\r\npm.test(\"Email je od prijavljenog korisnika\", () => pm.expect(b.email).to.eql(\"clan1@pumpd.local\"));\r\npm.test(\"Uloga je MEMBER\", () => pm.expect(b.role).to.eql(\"MEMBER\"));\r\npm.test(\"Član ima podatke o tijelu\", () => {\r\n    pm.expect(b.birthYear).to.be.a(\"number\");\r\n    pm.expect(b.weight).to.be.a(\"number\");\r\n    pm.expect(b.height).to.be.a(\"number\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.1-01 Trainer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Profil ima sva polja iz ugovora\", () => {\r\n    pm.expect(b).to.include.keys(\"id\", \"name\", \"surname\", \"email\", \"birthYear\", \"weight\", \"height\", \"role\");\r\n});\r\npm.test(\"Email je od prijavljenog korisnika\", () => pm.expect(b.email).to.eql(\"trener1@pumpd.local\"));\r\npm.test(\"Uloga je TRAINER\", () => pm.expect(b.role).to.eql(\"TRAINER\"));\r\npm.test(\"Nema podatke o tijelu (samo član ih ima)\", () => {\r\n    pm.expect(b.birthYear).to.be.null;\r\n    pm.expect(b.weight).to.be.null;\r\n    pm.expect(b.height).to.be.null;\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTrainer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.1-01 Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Profil ima sva polja iz ugovora\", () => {\r\n    pm.expect(b).to.include.keys(\"id\", \"name\", \"surname\", \"email\", \"birthYear\", \"weight\", \"height\", \"role\");\r\n});\r\npm.test(\"Email je od prijavljenog korisnika\", () => pm.expect(b.email).to.eql(\"admin@pumpd.local\"));\r\npm.test(\"Uloga je ADMIN\", () => pm.expect(b.role).to.eql(\"ADMIN\"));\r\npm.test(\"Nema podatke o tijelu (samo član ih ima)\", () => {\r\n    pm.expect(b.birthYear).to.be.null;\r\n    pm.expect(b.weight).to.be.null;\r\n    pm.expect(b.height).to.be.null;\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.1-01 Worker",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Profil ima sva polja iz ugovora\", () => {\r\n    pm.expect(b).to.include.keys(\"id\", \"name\", \"surname\", \"email\", \"birthYear\", \"weight\", \"height\", \"role\");\r\n});\r\npm.test(\"Email je od prijavljenog korisnika\", () => pm.expect(b.email).to.eql(\"radnik@pumpd.local\"));\r\npm.test(\"Uloga je WORKER\", () => pm.expect(b.role).to.eql(\"WORKER\"));\r\npm.test(\"Nema podatke o tijelu (samo član ih ima)\", () => {\r\n    pm.expect(b.birthYear).to.be.null;\r\n    pm.expect(b.weight).to.be.null;\r\n    pm.expect(b.height).to.be.null;\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenWorker}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2.2 Izmjena profila",
+      "item": [
+        {
+          "name": "2.2-01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\npm.test(\"Odgovor ima poruku\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));\r\n\r\n// Provjera da je izmjena stvarno sačuvana: ponovo čitamo profil\r\nconst poslano = JSON.parse(pm.request.body.raw);\r\npm.sendRequest({\r\n    url: pm.environment.get(\"baseUrl\") + \"/api/users/my-profile\",\r\n    method: \"GET\",\r\n    header: { Authorization: \"Bearer \" + pm.environment.get(\"tokenMember\") }\r\n}, (err, res) => {\r\n    const profil = res.json();\r\n    pm.test(\"Izmjena je stvarno sačuvana\", () => {\r\n        for (const kljuc in poslano) {\r\n            pm.expect(profil[kljuc]).to.eql(poslano[kljuc]);\r\n        }\r\n    });\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amar\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 1998, \r\n    \"weight\": 91.5, \r\n    \"height\": 180 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-12",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 401\", () => pm.response.to.have.status(401));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(401);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});\r\n\r\n// Profil poslije mora biti isti kao prije\r\nconst prije = JSON.parse(pm.variables.get(\"profilPrije\"));\r\npm.sendRequest({\r\n    url: pm.environment.get(\"baseUrl\") + \"/api/users/my-profile\",\r\n    method: \"GET\",\r\n    header: { Authorization: \"Bearer \" + pm.environment.get(\"tokenMember\") }\r\n}, (err, res) => {\r\n    pm.test(\"Profil nije promijenjen\", () => {\r\n        pm.expect(res.json()).to.eql(prije);\r\n    });\r\n});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Zapamti profil prije pokušaja izmjene\r\npm.sendRequest({\r\n    url: pm.environment.get(\"baseUrl\") + \"/api/users/my-profile\",\r\n    method: \"GET\",\r\n    header: { Authorization: \"Bearer \" + pm.environment.get(\"tokenMember\") }\r\n}, (err, res) => {\r\n    pm.variables.set(\"profilPrije\", JSON.stringify(res.json()));\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Amar\",\r\n    \"surname\": \"Hodžić\",\r\n    \"birthYear\": 1998,\r\n    \"weight\": 91.5,\r\n    \"height\": 180\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-11",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amar\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 1998, \r\n    \"weight\": 91.5, \r\n    \"height\": 301 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-10",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amar\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 1998, \r\n    \"weight\": 501, \r\n    \"height\": 180 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-09",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amar\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 1998, \r\n    \"weight\": 91.5, \r\n    \"height\": 0 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-08",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amar\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 1998, \r\n    \"weight\": 0, \r\n    \"height\": 180 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-07",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amar\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 2027, \r\n    \"weight\": 91.5, \r\n    \"height\": 180 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-06",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\npm.test(\"Odgovor ima poruku\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));\r\n\r\n// Provjera da je izmjena stvarno sačuvana: ponovo čitamo profil\r\nconst poslano = JSON.parse(pm.request.body.raw);\r\npm.sendRequest({\r\n    url: pm.environment.get(\"baseUrl\") + \"/api/users/my-profile\",\r\n    method: \"GET\",\r\n    header: { Authorization: \"Bearer \" + pm.environment.get(\"tokenMember\") }\r\n}, (err, res) => {\r\n    const profil = res.json();\r\n    pm.test(\"Izmjena je stvarno sačuvana\", () => {\r\n        for (const kljuc in poslano) {\r\n            pm.expect(profil[kljuc]).to.eql(poslano[kljuc]);\r\n        }\r\n    });\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amar\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 1900, \r\n    \"weight\": 91.5, \r\n    \"height\": 180 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-05",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amar\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 1898, \r\n    \"weight\": 91.5, \r\n    \"height\": 180 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-04",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amarrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 1998, \r\n    \"weight\": 91.5, \r\n    \"height\": 180 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-03",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"Amar\", \r\n    \"surname\": \"\", \r\n    \"birthYear\": 1998, \r\n    \"weight\": 91.5, \r\n    \"height\": 180 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2-02",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"name\": \"\", \r\n    \"surname\": \"Hodžić\", \r\n    \"birthYear\": 1998, \r\n    \"weight\": 91.5, \r\n    \"height\": 180 \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/my-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "my-profile"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4.1 Prijava problema",
+      "item": [
+        {
+          "name": "4.1.-01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 201\", () => pm.response.to.have.status(201));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Vraća issueId\", () => pm.expect(b.issueId).to.be.a(\"number\"));\r\npm.test(\"Status problema je UNPROCESSED\", () => pm.expect(b.status).to.eql(\"UNPROCESSED\"));\r\npm.test(\"Ima poruku\", () => pm.expect(b.message).to.be.a(\"string\"));\r\n\r\n// Pamtimo id da u 4.1-07 provjerimo da je problem sačuvan\r\npm.environment.set(\"issueId\", b.issueId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"title\": \"Pokvarena traka\", \r\n    \"description\": \"Traka broj 3 ne radi.\" \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.1.-02",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 201\", () => pm.response.to.have.status(201));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Vraća issueId\", () => pm.expect(b.issueId).to.be.a(\"number\"));\r\npm.test(\"Status problema je UNPROCESSED\", () => pm.expect(b.status).to.eql(\"UNPROCESSED\"));\r\npm.test(\"Ima poruku\", () => pm.expect(b.message).to.be.a(\"string\"));\r\n\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"title\": \"Pokvarena traka\", \r\n    \"description\": \"Traka broj 3 ne radi.\" \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.1.-03",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"title\": \"\", \r\n    \"description\": \"Traka broj 3 ne radi.\" \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.1.-04",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"title\": \"Traka\", \r\n    \"description\": \"\" \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.1.-05",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"title\": \"TrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaTrakaa\", \r\n    \"description\": \"Traka broj 3 ne radi.\" \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.1.-06",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 400\", () => pm.response.to.have.status(400));\r\n\r\nconst b = pm.response.json();\r\npm.test(\"Greška je u formatu {status, error, message}\", () => {\r\n    pm.expect(b.status).to.eql(400);\r\n    pm.expect(b.error).to.be.a(\"string\");\r\n    pm.expect(b.message).to.be.a(\"string\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \r\n    \"title\": \"Traka\", \r\n    \"description\": \"Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne radi.Traka broj 3 ne ra\" \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.1.-07",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status je 200\", () => pm.response.to.have.status(200));\r\n\r\nconst lista = pm.response.json();\r\npm.test(\"Odgovor je lista\", () => pm.expect(lista).to.be.an(\"array\"));\r\n\r\nconst id = pm.environment.get(\"issueId\");\r\nconst problem = lista.find(p => p.issueId === id);\r\n\r\npm.test(\"Problem iz 4.1-01 postoji u listi\", () => pm.expect(problem).to.not.be.undefined);\r\npm.test(\"Naslov i status su ispravni\", () => {\r\n    pm.expect(problem.title).to.eql(\"Pokvarena traka\");\r\n    pm.expect(problem.status).to.eql(\"UNPROCESSED\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/issues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5.1 Info o teretani",
+      "item": [
+        {
+          "name": "5.1-01 Pregled bez tokena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status je 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Odgovor ima sva polja iz ugovora\", function () {\r",
+                  "    const b = pm.response.json();\r",
+                  "    pm.expect(b).to.have.property(\"name\");\r",
+                  "    pm.expect(b).to.have.property(\"description\");\r",
+                  "    pm.expect(b).to.have.property(\"membershipPrice\");\r",
+                  "    pm.expect(b).to.have.property(\"dateOfEstablishment\");\r",
+                  "    pm.expect(b).to.have.property(\"workingHours\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Datum je u formatu YYYY-MM-DD\", function () {\r",
+                  "    pm.expect(pm.response.json().dateOfEstablishment).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/gym/info",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "gym",
+                "info"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6.1 Obavjestenja",
+      "item": [
+        {
+          "name": "6.1-01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const lista = pm.response.json();\r\npm.test(\"Odgovor je lista\", () => pm.expect(lista).to.be.an(\"array\"));\r\npm.test(\"Svako obavještenje ima ispravna polja\", () => {\r\n    lista.forEach(o => {\r\n        pm.expect(o).to.include.keys(\"notificationId\", \"content\", \"date\", \"isSeen\");\r\n        pm.expect(o.date).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/);\r\n    });\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6.1-02 Follow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMember}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trainers/{{trainerId}}/follow",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trainers",
+                "{{trainerId}}",
+                "follow"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6.1-02 Follow Requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTrainer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trainer/follow-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trainer",
+                "follow-requests"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6.1-02 Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTrainer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": \"ACCEPTED\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trainer/follow-requests/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trainer",
+                "follow-requests",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "99 Sigurnost",
+      "item": [
+        {
+          "name": "6.1 No token",
+          "item": [
+            {
+              "name": "401-01 Logout without token",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "logout"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "401-02 My profile without token",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/users/my-profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "users",
+                    "my-profile"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "401-03 Edit profile without token",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"name\":\"Ana\",\r\n    \"surname\":\"Anić\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/users/my-profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "users",
+                    "my-profile"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "401-04 Notifications without token",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/notifications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "notifications"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "6.2 Wrong token",
+          "item": [
+            {
+              "name": "401-05 Wrong token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenMember}}x",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"name\":\"Ana\",\r\n    \"surname\":\"Anić\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/users/my-profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "users",
+                    "my-profile"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "6.3 Expired token",
+          "item": [
+            {
+              "name": "401-07 Token expired",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenMember}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/users/my-profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "users",
+                    "my-profile"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "6.4 Wrong role",
+          "item": [
+            {
+              "name": "403-01 Clan - admin/issues",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenMember}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/issues",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "issues"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-01 Trener - admin/issues",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenTrainer}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/issues",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "issues"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-01 Radnik - admin/issues",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenWorker}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/issues",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "issues"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-02 Clan → PUT gym/info",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenMember}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/gym/info",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "gym",
+                    "info"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-02 Trener → PUT gym/info",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenTrainer}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/gym/info",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "gym",
+                    "info"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-02 Radnik → PUT gym/info",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenWorker}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/gym/info",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "gym",
+                    "info"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-03 Clan → worker/members",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenMember}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/worker/members",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "worker",
+                    "members"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-03 Trener → worker/members",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenTrainer}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/worker/members",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "worker",
+                    "members"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-04 Trener → trainers",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenTrainer}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/trainers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "trainers"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-04 Radnik → trainers",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenWorker}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/trainers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "trainers"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-04 Admin → trainers",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenAdmin}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/trainers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "trainers"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-05 Clan → trainer/reviews",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenMember}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/trainer/reviews",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "trainer",
+                    "reviews"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-05 Radnik → trainer/reviews Copy",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenWorker}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/trainer/reviews",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "trainer",
+                    "reviews"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "403-05 Admin → trainer/reviews Copy 2",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenAdmin}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/trainer/reviews",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "trainer",
+                    "reviews"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200-01 Admin → admin/issues",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenAdmin}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/admin/issues",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "issues"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200-02 Radnik → worker/members",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenWorker}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/worker/members",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "worker",
+                    "members"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200-03 Clan → trainers",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenMember}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/trainers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "trainers"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200-04 Trener → trainer/reviews",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenTrainer}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/trainer/reviews",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "trainer",
+                    "reviews"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
