@@ -1,7 +1,9 @@
 package org.etf.pumpd.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,8 +35,10 @@ public class AdminProblemiController {
 	}
 
 	@GetMapping
-	public List<ProblemDto> listaProblema(@RequestParam(required = false) StatusProblema status) {
-		return problemService.listaProblema(status);
+	public List<ProblemDto> listaProblema(@RequestParam(required = false) StatusProblema status,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+		return problemService.listaProblema(status, from, to);
 	}
 
 	@PatchMapping("/{issueId}")

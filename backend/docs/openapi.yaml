@@ -480,7 +480,9 @@ paths:
   /admin/issues:
     get:
       summary: Pregled prijavljenih problema (SU-59)
-      description: Najnoviji problemi prvi. Bez parametra status vraća sve probleme.
+      description: >
+        Najnoviji problemi prvi. Svi parametri su neobavezni i mogu se kombinovati; bez njih se
+        vraćaju svi problemi. from i to ograničavaju datum prijave (oba dana su uključena).
       tags: [ Prijave problema ]
       parameters:
         - name: status
@@ -489,6 +491,16 @@ paths:
           schema:
             type: string
             enum: [UNPROCESSED, IN_PROGRESS, PROCESSED]
+        - name: from
+          in: query
+          required: false
+          description: Prijavljeni od ovog dana (YYYY-MM-DD)
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          description: Prijavljeni do ovog dana (YYYY-MM-DD)
+          schema: { type: string, format: date }
       responses:
         '200':
           description: Lista problema (prazan niz ako nema problema)
@@ -505,7 +517,7 @@ paths:
                     status: { type: string, enum: [UNPROCESSED, IN_PROGRESS, PROCESSED] }
                     reportDate: { type: string, format: date }
         '400':
-          description: Nepoznata vrijednost parametra status
+          description: Nepoznat status, neispravan datum, ili je from poslije to
           content:
             application/json:
               schema:
