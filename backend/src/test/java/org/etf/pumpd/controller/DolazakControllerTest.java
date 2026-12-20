@@ -143,10 +143,30 @@ class DolazakControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"qrCode\":\"\"}", "{\"qrCode\":\"   \"}"})
-    void bezQrKodaVraca400(String tijelo) throws Exception {
+    @ValueSource(strings = {"{}", "{\"qrCode\":\"\"}", "{\"qrCode\":\"   \"}",
+            "{\"email\":\" \"}", "{\"qrCode\":\"SEED-QR-CLAN1\",\"email\":\"clan1@pumpd.local\"}"})
+    void bezPodatkaOClanuIliSaObaVraca400(String tijelo) throws Exception {
         posalji(ULAZAK, Uloga.WORKER, tijelo).andExpect(status().isBadRequest());
         posalji(IZLAZAK, Uloga.WORKER, tijelo).andExpect(status().isBadRequest());
+        verify(dolazakService, never()).ulazak(anyString());
+        verify(dolazakService, never()).izlazak(anyString());
+        verify(dolazakService, never()).ulazakPoEmailu(anyString());
+        verify(dolazakService, never()).izlazakPoEmailu(anyString());
+    }
+
+    @Test
+    void rucnaEvidencijaIdePoEmailu() throws Exception {
+        when(dolazakService.ulazakPoEmailu("clan1@pumpd.local"))
+                .thenReturn(new UlazakOdgovor(6, "Amar Hodzic", true, "Dolazak je evidentiran."));
+        when(dolazakService.izlazakPoEmailu("clan1@pumpd.local"))
+                .thenReturn(new IzlazakOdgovor(6, "Amar Hodzic", LocalDateTime.of(2026, 10, 29, 18, 30, 5),
+                        "Izlazak je evidentiran."));
+        String tijelo = "{\"email\":\"clan1@pumpd.local\"}";
+
+        posalji(ULAZAK, Uloga.WORKER, tijelo).andExpect(status().isOk())
+                .andExpect(jsonPath("$.isAllowed").value(true));
+        posalji(IZLAZAK, Uloga.WORKER, tijelo).andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberId").value(6));
         verify(dolazakService, never()).ulazak(anyString());
         verify(dolazakService, never()).izlazak(anyString());
     }

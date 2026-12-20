@@ -192,4 +192,25 @@ class DolazakIntegracioniTest {
         zahtjev(post("/api/worker/attendance/entry"), clan1, "{\"qrCode\":\"SEED-QR-CLAN1\"}")
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void rucnaEvidencijaPoEmailu() throws Exception {
+        Clan clan = noviClan(LocalDate.now().plusMonths(1));
+        String email = jdbc.queryForObject("SELECT email FROM nalog WHERE idnalog = ?", String.class, clan.id());
+        String tijelo = "{\"email\":\"%s\"}".formatted(email);
+
+        zahtjev(post("/api/worker/attendance/entry"), radnik, tijelo)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberId").value(clan.id()))
+                .andExpect(jsonPath("$.isAllowed").value(true));
+        ulazak(clan.qrKod()).andExpect(status().isConflict());              // isti boravak kao po QR kodu
+        zahtjev(post("/api/worker/attendance/exit"), radnik, tijelo).andExpect(status().isOk());
+        assertEquals(1, brojDolazaka(clan.id()));
+
+        // trener nije član, a obrisan član se ne može evidentirati ni po starom emailu
+        zahtjev(post("/api/worker/attendance/entry"), radnik, "{\"email\":\"trener1@pumpd.local\"}")
+                .andExpect(status().isNotFound());
+        zahtjev(delete("/api/worker/members/" + clan.id()), radnik, null).andExpect(status().isOk());
+        zahtjev(post("/api/worker/attendance/entry"), radnik, tijelo).andExpect(status().isNotFound());
+    }
 }

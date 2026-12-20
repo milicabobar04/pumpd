@@ -25,11 +25,15 @@ public class DolazakController {
 
 	@PostMapping("/entry")
 	public UlazakOdgovor ulazak(@Valid @RequestBody EvidencijaDolaskaZahtjev zahtjev) {
-		return dolazakService.ulazak(zahtjev.qrCode());
+		return zahtjev.poEmailu()
+				? dolazakService.ulazakPoEmailu(zahtjev.email())
+				: dolazakService.ulazak(zahtjev.qrCode());
 	}
 
 	@PostMapping("/exit")
 	public IzlazakOdgovor izlazak(@Valid @RequestBody EvidencijaDolaskaZahtjev zahtjev) {
-		return dolazakService.izlazak(zahtjev.qrCode());
+		return zahtjev.poEmailu()
+				? dolazakService.izlazakPoEmailu(zahtjev.email())
+				: dolazakService.izlazak(zahtjev.qrCode());
 	}
 }
