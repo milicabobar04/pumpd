@@ -1,10 +1,13 @@
 package org.etf.pumpd.entity;
 
+import java.time.LocalDate;
+
 import jakarta.persistence.*;
 
 /**
- * Grupa grupnog treninga. Svaki termin ima tačno jednu svoju grupu (10.5 ih pravi zajedno),
- * pa su naziv i kapacitet termina zapravo naziv i kapacitet grupe.
+ * Grupa grupnog treninga: program sa više sedmičnih termina (ima datum početka i kraja) ili
+ * jednokratni trening sa jednim terminom (10.5, bez perioda). Naziv i kapacitet termina su
+ * naziv i kapacitet grupe, a član se uvijek prijavljuje na cijelu grupu.
  * Članovi grupe su u tabeli clan_u_grupi (ClanUGrupi).
  */
 @Entity
@@ -16,6 +19,13 @@ public class Grupa {
 		this.naziv = naziv;
 		this.maxClanova = maxClanova;
 		this.trener = trener;
+	}
+
+	/** Program sa periodom; njegove sedmične termine čuva RasporedPrograma. */
+	public Grupa(String naziv, Integer maxClanova, Trener trener, LocalDate datumPocetka, LocalDate datumKraja) {
+		this(naziv, maxClanova, trener);
+		this.datumPocetka = datumPocetka;
+		this.datumKraja = datumKraja;
 	}
 
 	@Id
@@ -35,6 +45,12 @@ public class Grupa {
 	@ManyToOne(fetch=FetchType.LAZY)
 	@JoinColumn(name="trener_nalog_idnalog")
 	private Trener trener;
+	
+	@Column(name="datumPocetka")
+	private LocalDate datumPocetka;
+	
+	@Column(name="datumKraja")
+	private LocalDate datumKraja;
 
 	protected Grupa()
 	{
@@ -45,6 +61,17 @@ public class Grupa {
 	{
 		this.naziv=naziv;
 		this.maxClanova=maxClanova;
+	}
+
+	public void promijeniKraj(LocalDate datumKraja)
+	{
+		this.datumKraja=datumKraja;
+	}
+
+	/** Program ima period i sedmični raspored, a jednokratni trening (10.5) nema. */
+	public boolean jeProgram()
+	{
+		return datumPocetka!=null;
 	}
 
 	public Integer getId() {
@@ -61,6 +88,14 @@ public class Grupa {
 
 	public Integer getMaxClanova() {
 		return maxClanova;
+	}
+
+	public LocalDate getDatumPocetka() {
+		return datumPocetka;
+	}
+
+	public LocalDate getDatumKraja() {
+		return datumKraja;
 	}
 
 	public Trener getTrener() {

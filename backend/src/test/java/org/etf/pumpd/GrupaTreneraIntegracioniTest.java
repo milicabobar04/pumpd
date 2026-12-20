@@ -190,16 +190,35 @@ class GrupaTreneraIntegracioniTest {
     void zahtjevKojiCekaPostajePrihvacen() throws Exception {
         int idGrupe = noviTermin(LocalDate.now().plusDays(1).atTime(10, 0), 5);
         int ana = pratilac("Ana");
-        jdbc.update("INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status, datumZahtjeva) "
-                + "VALUES (?, ?, 'na_cekanju', CURDATE())", idTermina(idGrupe), ana);
-        int idZahtjeva = jdbc.queryForObject("SELECT idzahtjev FROM clan_na_terminu WHERE termin_idtermin = ? "
-                + "AND clan_nalog_idnalog = ?", Integer.class, idTermina(idGrupe), ana);
+        jdbc.update("INSERT INTO prijava_na_program (grupa_idgrupa, clan_nalog_idnalog, status, datumZahtjeva) "
+                + "VALUES (?, ?, 'na_cekanju', CURDATE())", idGrupe, ana);
+        String upit = "SELECT idprijava FROM prijava_na_program WHERE grupa_idgrupa = ? AND clan_nalog_idnalog = ? AND status = ?";
+        int idZahtjeva = jdbc.queryForObject(upit, Integer.class, idGrupe, ana, "na_cekanju");
 
         dodaj(idGrupe, ana).andExpect(status().isCreated());
 
         assertEquals("prijavljen", statusPrijave(idGrupe, ana));
-        assertEquals(idZahtjeva, jdbc.queryForObject("SELECT idzahtjev FROM clan_na_terminu WHERE termin_idtermin = ? "
-                + "AND clan_nalog_idnalog = ?", Integer.class, idTermina(idGrupe), ana));
+        assertEquals(idZahtjeva, jdbc.queryForObject(upit, Integer.class, idGrupe, ana, "prijavljen"));
+    }
+
+    @Test
+    void dodavanjeIUklanjanjeVaziZaSveBuduceTermineGrupe() throws Exception {
+        int idGrupe = noviTermin(LocalDate.now().plusDays(1).atTime(10, 0), 5);
+        for (int dana : new int[] {-7, 8}) {
+            jdbc.update("INSERT INTO termin (Vrijeme, Trajanje, trener_nalog_idnalog, grupa_idgrupa) VALUES (?, 60, ?, ?)",
+                    LocalDate.now().plusDays(dana).atTime(10, 0), trener.id(), idGrupe);
+        }
+        int ana = pratilac("Ana");
+        String upit = "SELECT COUNT(*) FROM clan_na_terminu ct JOIN termin t ON t.idtermin = ct.termin_idtermin "
+                + "WHERE t.grupa_idgrupa = ? AND ct.clan_nalog_idnalog = ?";
+
+        dodaj(idGrupe, ana).andExpect(status().isCreated());
+        assertEquals(2, jdbc.queryForObject(upit, Integer.class, idGrupe, ana));   // bez prošlog termina
+
+        zahtjev(delete("/api/trainer/groups/" + idGrupe + "/members/" + ana), trener.token(), null)
+                .andExpect(status().isOk());
+        assertEquals(0, jdbc.queryForObject(upit, Integer.class, idGrupe, ana));
+        dodaj(idGrupe, ana).andExpect(status().isCreated());
     }
 
     @Test

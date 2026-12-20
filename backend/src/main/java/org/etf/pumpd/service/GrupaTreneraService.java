@@ -3,7 +3,6 @@ package org.etf.pumpd.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 import org.etf.pumpd.dto.*;
 import org.etf.pumpd.entity.*;
@@ -26,13 +25,15 @@ import org.springframework.web.server.ResponseStatusException;
 public class GrupaTreneraService {
 
 	public GrupaTreneraService(TerminRepository terminRepository, GrupaRepository grupaRepository,
-			ClanUGrupiRepository clanUGrupiRepository, ClanNaTerminuRepository prijavaRepository,
+			ClanUGrupiRepository clanUGrupiRepository, ClanNaTerminuRepository clanNaTerminuRepository,
+			PrijavaNaProgramRepository prijavaRepository,
 			ClanRepository clanRepository, PracenjeRepository pracenjeRepository,
 			ObavjestenjeService obavjestenjeService, Clock clock) {
 		super();
 		this.terminRepository = terminRepository;
 		this.grupaRepository = grupaRepository;
 		this.clanUGrupiRepository = clanUGrupiRepository;
+		this.clanNaTerminuRepository = clanNaTerminuRepository;
 		this.prijavaRepository = prijavaRepository;
 		this.clanRepository = clanRepository;
 		this.pracenjeRepository = pracenjeRepository;
@@ -40,12 +41,11 @@ public class GrupaTreneraService {
 		this.clock = clock;
 	}
 
-	private static final DateTimeFormatter FORMAT_VREMENA = DateTimeFormatter.ofPattern("dd.MM.yyyy. 'u' HH:mm");
-
 	private final TerminRepository terminRepository;
 	private final GrupaRepository grupaRepository;
 	private final ClanUGrupiRepository clanUGrupiRepository;
-	private final ClanNaTerminuRepository prijavaRepository;
+	private final ClanNaTerminuRepository clanNaTerminuRepository;
+	private final PrijavaNaProgramRepository prijavaRepository;
 	private final ClanRepository clanRepository;
 	private final PracenjeRepository pracenjeRepository;
 	private final ObavjestenjeService obavjestenjeService;
@@ -58,15 +58,18 @@ public class GrupaTreneraService {
 		List<Termin> termini=terminRepository.terminiTrenera(idTrenera);
 		Stream<Termin> predstojeci=termini.stream().filter(t->!t.jePoceo(sada)).sorted(Comparator.comparing(Termin::getVrijeme));
 		Stream<Termin> prosli=termini.stream().filter(t->t.jePoceo(sada)).sorted(Comparator.comparing(Termin::getVrijeme).reversed());
+		// jedan red po grupi: program se prikazuje sa prvim sljedećim terminom, a završen sa posljednjim
+		Map<Integer,Termin> poGrupi=new LinkedHashMap<>();
+		Stream.concat(predstojeci,prosli).forEach(t->poGrupi.putIfAbsent(t.getGrupa().getId(),t));
 		// broj članova za sve grupe trenera jednim upitom (ne jedan upit po grupi)
-		Map<Integer,Long> brojClanova=clanUGrupiRepository.brojClanovaMapa(termini.stream().map(t->t.getGrupa().getId()).toList());
-		return Stream.concat(predstojeci,prosli).map(t->new GrupaDto(t.getGrupa().getId(),t.getId(),t.getGrupa().getNaziv(),t.getVrijeme(),brojClanova.getOrDefault(t.getGrupa().getId(),0L),t.getGrupa().getMaxClanova())).toList();
+		Map<Integer,Long> brojClanova=clanUGrupiRepository.brojClanovaMapa(poGrupi.keySet());
+		return poGrupi.values().stream().map(t->new GrupaDto(t.getGrupa().getId(),t.getId(),t.getGrupa().getNaziv(),t.getVrijeme(),brojClanova.getOrDefault(t.getGrupa().getId(),0L),t.getGrupa().getMaxClanova(),t.getGrupa().jeProgram())).toList();
 	}
 	
 	@Transactional(readOnly=true)
 	public List<ClanGrupeDto> clanoviGrupe(Integer idTrenera,Integer idGrupe)
 	{
-		ucitajSvojTermin(idTrenera,idGrupe);
+		ucitajSvojuGrupu(idTrenera,idGrupe);
 		return clanUGrupiRepository.clanoviGrupe(idGrupe).stream().map(cg->{
 			Nalog nalog =cg.getClan().getNalog();
 			return new ClanGrupeDto(nalog.getId(),nalog.getIme(),nalog.getPrezime());
@@ -79,8 +82,9 @@ public class GrupaTreneraService {
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PorukaDto dodajClana(Integer idTrenera,Integer idGrupe,Integer idClana)
 	{
-		Termin termin=ucitajSvojTermin(idTrenera,idGrupe);
-		provjeriDaNijePoceo(termin);
+		ucitajSvojuGrupu(idTrenera,idGrupe);
+		LocalDateTime sada=sada();
+		Termin sljedeci=sljedeciTermin(idGrupe,sada);
 		Clan clan=clanRepository.pronadjiAktivnog(idClana).orElseThrow(()->new ResursNijePronadjenException("Clan ne postoji."));
 		boolean pratilac=pracenjeRepository.findByTrenerIdAndClanId(idTrenera,idClana).filter(p->p.getStatus()==StatusPracenja.ACCEPTED).isPresent();
 		if(!pratilac)
@@ -98,43 +102,47 @@ public class GrupaTreneraService {
 		}
 		LocalDate danas=LocalDate.now(clock);
 		clanUGrupiRepository.save(new ClanUGrupi(clan,grupa,danas));
-		prijavaRepository.findById(new ClanNaTerminuId(termin.getId(),idClana)).ifPresentOrElse(
+		// zahtjev koji je član već poslao postaje prihvaćen i zadržava requestId
+		prijavaRepository.prijavaClana(idGrupe,idClana).ifPresentOrElse(
 				prijava->prijava.postaviStatus(StatusPrijave.PRIJAVLJEN),
-				()->prijavaRepository.save(new ClanNaTerminu(clan,termin,StatusPrijave.PRIJAVLJEN,danas)));
-		obavjestenjeService.posalji(idClana,idTrenera,"Trener vas je dodao u grupu \""+grupa.getNaziv()+"\"(termin " + FORMAT_VREMENA.format(termin.getVrijeme())+").");
+				()->prijavaRepository.save(new PrijavaNaProgram(clan,grupa,StatusPrijave.PRIJAVLJEN,danas)));
+		clanNaTerminuRepository.upisiNaBuduce(idGrupe,idClana,sada);
+		obavjestenjeService.posalji(idClana,idTrenera,"Trener vas je dodao u "+OpisGrupe.uGrupu(grupa,sljedeci)+".");
 		return new PorukaDto("Clan je dodat u grupu.");
 	}
 	
-	@Transactional
+	// Prošli termini ostaju u istoriji člana, uklanjaju se samo budući.
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PorukaDto ukloniClana(Integer idTrenera,Integer idGrupe,Integer idClana)
 	{
-		Termin termin=ucitajSvojTermin(idTrenera,idGrupe);
-		provjeriDaNijePoceo(termin);
+		ucitajSvojuGrupu(idTrenera,idGrupe);
+		LocalDateTime sada=sada();
+		Termin sljedeci=sljedeciTermin(idGrupe,sada);
+		Grupa grupa=grupaRepository.zakljucaj(idGrupe).orElseThrow();
 		
 		ClanUGrupi clanUGrupi= clanUGrupiRepository.findById(new ClanUGrupiId(idClana,idGrupe)).orElseThrow(()->new ResursNijePronadjenException("Clan nije u ovoj grupi."));
 		clanUGrupiRepository.delete(clanUGrupi);
-
-		prijavaRepository.findById(new ClanNaTerminuId(termin.getId(),idClana)).ifPresent(prijavaRepository::delete);
-		obavjestenjeService.posalji(idClana,idTrenera,"Trener vas je uklonio iz grupe \""+termin.getGrupa().getNaziv()+"\"(termin " + FORMAT_VREMENA.format(termin.getVrijeme())+").");
+		prijavaRepository.prijavaClana(idGrupe,idClana).ifPresent(prijavaRepository::delete);
+		clanNaTerminuRepository.obrisiBuduce(idGrupe,idClana,sada);
+		obavjestenjeService.posalji(idClana,idTrenera,"Trener vas je uklonio iz "+OpisGrupe.izGrupe(grupa,sljedeci)+".");
 		return new PorukaDto("Clan je uklonjen iz grupe.");
 	}
 	
-	private Termin ucitajSvojTermin(Integer idTrenera,Integer idGrupe)
+	private Grupa ucitajSvojuGrupu(Integer idTrenera,Integer idGrupe)
 	{
-		Termin termin=terminRepository.poGrupi(idGrupe).orElseThrow(()->new ResursNijePronadjenException("Grupa ne postoji."));
-		if(!termin.pripadaTreneru(idTrenera))
+		Grupa grupa=grupaRepository.findById(idGrupe).orElseThrow(()->new ResursNijePronadjenException("Grupa ne postoji."));
+		if(!grupa.getTrener().getId().equals(idTrenera))
 		{
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Nemate pristup ovoj grupi.");
 		}
-		return termin;
+		return grupa;
 	}
 	
-	private void provjeriDaNijePoceo(Termin termin)
+	/** Članovi se mijenjaju dok grupa ima bar jedan termin koji nije počeo. */
+	private Termin sljedeciTermin(Integer idGrupe,LocalDateTime sada)
 	{
-		if(termin.jePoceo(sada()))
-		{
-			throw new KonfliktException("Termin je vec poceo. Clanovi grupe se vise ne mogu mijenjati.");
-		}
+		return terminRepository.sljedeciTermin(idGrupe,sada).orElseThrow(
+				()->new KonfliktException("Termin je vec poceo. Clanovi grupe se vise ne mogu mijenjati."));
 	}
 	
 	private LocalDateTime sada()

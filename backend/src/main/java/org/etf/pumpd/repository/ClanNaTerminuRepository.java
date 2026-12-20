@@ -2,57 +2,56 @@ package org.etf.pumpd.repository;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
-import java.util.Optional;
+import java.util.List;
 
-import org.etf.pumpd.entity.*;
+import org.etf.pumpd.entity.ClanNaTerminu;
+import org.etf.pumpd.entity.ClanNaTerminuId;
 import org.etf.pumpd.enums.StatusPrijave;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.*;
-
 public interface ClanNaTerminuRepository extends JpaRepository<ClanNaTerminu,ClanNaTerminuId>{
 
-	Optional<ClanNaTerminu> findByIdZahtjeva(Integer idZahtjeva);
-	
-	@Query("""
-			SELECT p FROM ClanNaTerminu p
-			WHERE p.termin.id = :idTermina AND p.status IN :statusi
-			""")
-	List<ClanNaTerminu> prijaveNaTermin(@Param("idTermina")Integer idTermina,@Param("statusi") Collection<StatusPrijave> statusi);
-	
 	@Modifying
 	@Query("DELETE FROM ClanNaTerminu p WHERE p.termin.id = :idTermina")
 	int obrisiSveZaTermin(@Param("idTermina") Integer idTermina);
 
-	/** Id-jevi članova čija prijava na termin ima jedan od datih statusa, bez učitavanja prijava (10.7). */
-	@Query("SELECT p.id.clanId FROM ClanNaTerminu p WHERE p.termin.id = :idTermina AND p.status IN :statusi")
-	List<Integer> idClanova(@Param("idTermina") Integer idTermina, @Param("statusi") Collection<StatusPrijave> statusi);
-
-	/** 9.1: prijave jednog člana na date termine (jednim upitom). Termin bez prijave nema red. */
-	@Query("SELECT p FROM ClanNaTerminu p WHERE p.id.clanId = :idClana AND p.id.terminId IN :idTermina")
-	List<ClanNaTerminu> prijaveClana(@Param("idClana") Integer idClana,
-			@Param("idTermina") Collection<Integer> idTermina);
-
-	/**
-	 * 10.12: zahtjevi na čekanju za termine trenera koji još nisu počeli, bez obrisanih članova,
-	 * opciono samo za jedan termin. Termin, grupa, član i nalog se učitavaju istim upitom.
-	 */
-	@Query("""
-			SELECT p FROM ClanNaTerminu p
-			JOIN FETCH p.termin t JOIN FETCH t.grupa JOIN FETCH p.clan c JOIN FETCH c.nalog n
-			WHERE t.trener.id = :idTrenera AND p.status = :status AND t.vrijeme > :sada AND n.aktivan = true
-			  AND (:idTermina IS NULL OR t.id = :idTermina)
-			ORDER BY t.vrijeme, t.id, p.datumZahtjeva, p.idZahtjeva
+	/** Član postaje učesnik svih termina grupe koji još nisu počeli (10.10, 10.13), jednom naredbom. */
+	@Modifying(flushAutomatically = true)
+	@Query(nativeQuery = true, value = """
+			INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status)
+			SELECT t.idtermin, :idClana, 'prijavljen' FROM termin t
+			WHERE t.grupa_idgrupa = :idGrupe AND t.Vrijeme > :sada
 			""")
-	List<ClanNaTerminu> zahtjeviZaTrenera(@Param("idTrenera") Integer idTrenera, @Param("status") StatusPrijave status,
-			@Param("sada") LocalDateTime sada, @Param("idTermina") Integer idTermina);
+	int upisiNaBuduce(@Param("idGrupe") Integer idGrupe, @Param("idClana") Integer idClana,
+			@Param("sada") LocalDateTime sada);
 
-	/** 10.13: trenutni status zahtjeva iz baze (ne iz keša sesije), nakon zaključavanja grupe. */
-	@Query("SELECT p.status FROM ClanNaTerminu p WHERE p.idZahtjeva = :idZahtjeva")
-	Optional<StatusPrijave> statusZahtjeva(@Param("idZahtjeva") Integer idZahtjeva);
+	@Modifying
+	@Query("DELETE FROM ClanNaTerminu p WHERE p.id.terminId IN :idTermina")
+	int obrisiSveZaTermine(@Param("idTermina") Collection<Integer> idTermina);
+
+	/** Produžen program: svi članovi grupe postaju učesnici novih termina (već upisani se preskaču). */
+	@Modifying(flushAutomatically = true)
+	@Query(nativeQuery = true, value = """
+			INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status)
+			SELECT t.idtermin, cg.clan_nalog_idnalog, 'prijavljen'
+			FROM termin t JOIN clan_u_grupi cg ON cg.grupa_idgrupa = t.grupa_idgrupa
+			WHERE t.grupa_idgrupa = :idGrupe AND t.Vrijeme > :sada
+			  AND NOT EXISTS (SELECT 1 FROM clan_na_terminu x
+			                  WHERE x.termin_idtermin = t.idtermin AND x.clan_nalog_idnalog = cg.clan_nalog_idnalog)
+			""")
+	int upisiClanoveNaBuduce(@Param("idGrupe") Integer idGrupe, @Param("sada") LocalDateTime sada);
+
+	/** Član više nije u grupi (9.3, 10.11): gubi buduće termine, a prošli ostaju u istoriji (2.4). */
+	@Modifying(flushAutomatically = true)
+	@Query("""
+			DELETE FROM ClanNaTerminu p WHERE p.id.clanId = :idClana AND p.id.terminId IN
+			  (SELECT t.id FROM Termin t WHERE t.grupa.id = :idGrupe AND t.vrijeme > :sada)
+			""")
+	int obrisiBuduce(@Param("idGrupe") Integer idGrupe, @Param("idClana") Integer idClana,
+			@Param("sada") LocalDateTime sada);
 
 	/**
 	 * 2.4: prijave člana sa datim statusima na termine koji su počeli prije "sada" (servis zadržava

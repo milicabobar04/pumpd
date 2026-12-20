@@ -12,13 +12,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** Prevod statusa prijave na termin između enuma, baze (V2 migracija) i ugovora (9.1). */
+/** Prevod statusa prijave između enuma, baze (V13 migracija) i ugovora (9.1). */
 class StatusPrijaveConverterTest {
 
     private final StatusPrijaveConverter konverter = new StatusPrijaveConverter();
 
     @ParameterizedTest
-    @CsvSource({"PRIJAVLJEN, prijavljen", "OTKAZAO, otkazao", "PRISUTAN, prisutan",
+    @CsvSource({"PRIJAVLJEN, prijavljen", "PRISUTAN, prisutan",
             "NA_CEKANJU, na_cekanju", "ODBIJEN, odbijen"})
     void prevodiUObaSmjera(StatusPrijave status, String uBazi) {
         assertEquals(uBazi, konverter.convertToDatabaseColumn(status));
@@ -38,7 +38,7 @@ class StatusPrijaveConverterTest {
 
     @ParameterizedTest
     @CsvSource({"NA_CEKANJU, PENDING", "PRIJAVLJEN, ACCEPTED", "PRISUTAN, ACCEPTED",
-            "ODBIJEN, REJECTED", "OTKAZAO, NONE"})
+            "ODBIJEN, REJECTED"})
     void statusZaUgovor(StatusPrijave uBazi, StatusPrijaveClana zaUgovor) {
         assertEquals(zaUgovor, StatusPrijaveClana.iz(uBazi));
     }
@@ -54,6 +54,5 @@ class StatusPrijaveConverterTest {
         assertTrue(StatusPrijave.PRISUTAN.jePrihvacen());
         assertFalse(StatusPrijave.NA_CEKANJU.jePrihvacen());
         assertFalse(StatusPrijave.ODBIJEN.jePrihvacen());
-        assertFalse(StatusPrijave.OTKAZAO.jePrihvacen());
     }
 }

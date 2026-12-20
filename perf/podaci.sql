@@ -64,16 +64,22 @@ INSERT INTO clan_u_grupi (clan_nalog_idnalog, grupa_idgrupa, datumPristupanja)
 WITH RECURSIVE k(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM k WHERE n < 8)
 SELECT @c0 + (g.idgrupa * 37 + k.n * 251) % 2000, g.idgrupa, CURDATE()
 FROM grupa g CROSS JOIN k WHERE g.naziv LIKE 'Perf %';
-INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status, datumZahtjeva)
-SELECT t.idtermin, cg.clan_nalog_idnalog, IF(t.Vrijeme < NOW(), 'prisutan', 'prijavljen'), DATE(t.Vrijeme) - INTERVAL 3 DAY
+INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status)
+SELECT t.idtermin, cg.clan_nalog_idnalog, IF(t.Vrijeme < NOW(), 'prisutan', 'prijavljen')
 FROM clan_u_grupi cg JOIN termin t ON t.grupa_idgrupa = cg.grupa_idgrupa
 JOIN grupa g ON g.idgrupa = cg.grupa_idgrupa WHERE g.naziv LIKE 'Perf %';
--- po dva zahtjeva koja čekaju na budućim terminima
-INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status, datumZahtjeva)
+INSERT INTO prijava_na_program (grupa_idgrupa, clan_nalog_idnalog, status, datumZahtjeva)
+SELECT cg.grupa_idgrupa, cg.clan_nalog_idnalog, 'prijavljen', DATE(MIN(t.Vrijeme)) - INTERVAL 3 DAY
+FROM clan_u_grupi cg JOIN termin t ON t.grupa_idgrupa = cg.grupa_idgrupa
+JOIN grupa g ON g.idgrupa = cg.grupa_idgrupa WHERE g.naziv LIKE 'Perf %'
+GROUP BY cg.grupa_idgrupa, cg.clan_nalog_idnalog;
+-- po dva zahtjeva koja čekaju na grupama sa budućim terminom
+INSERT INTO prijava_na_program (grupa_idgrupa, clan_nalog_idnalog, status, datumZahtjeva)
 WITH RECURSIVE k(n) AS (SELECT 9 UNION ALL SELECT n + 1 FROM k WHERE n < 10)
-SELECT t.idtermin, @c0 + (g.idgrupa * 37 + k.n * 251) % 2000, 'na_cekanju', CURDATE()
-FROM grupa g JOIN termin t ON t.grupa_idgrupa = g.idgrupa CROSS JOIN k
-WHERE g.naziv LIKE 'Perf %' AND t.Vrijeme > NOW();
+SELECT g.idgrupa, @c0 + (g.idgrupa * 37 + k.n * 251) % 2000, 'na_cekanju', CURDATE()
+FROM grupa g CROSS JOIN k
+WHERE g.naziv LIKE 'Perf %'
+  AND EXISTS (SELECT 1 FROM termin t WHERE t.grupa_idgrupa = g.idgrupa AND t.Vrijeme > NOW());
 
 -- praćenja: svaki član prati 3 trenera (svako deseto još čeka)
 INSERT INTO pracenje (trener_nalog_idnalog, clan_nalog_idnalog, DatumPracenja, status)
@@ -108,5 +114,5 @@ WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 100)
 SELECT CONCAT('Objava ', s.n), NOW() - INTERVAL s.n * 30 HOUR, NULL, tr.nalog_idnalog
 FROM trener tr CROSS JOIN s WHERE tr.nalog_idnalog >= @t0 AND tr.nalog_idnalog < @t0 + 30;
 
-ANALYZE TABLE nalog, clan, trener, clanarina, dolazak, grupa, termin, clan_u_grupi, clan_na_terminu,
+ANALYZE TABLE nalog, clan, trener, clanarina, dolazak, grupa, termin, clan_u_grupi, clan_na_terminu, prijava_na_program,
               pracenje, plan_treninga, vjezba, vjezba_u_treningu, obavjestenje, objava;

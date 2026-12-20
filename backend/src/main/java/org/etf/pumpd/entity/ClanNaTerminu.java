@@ -1,10 +1,7 @@
 package org.etf.pumpd.entity;
 
-import java.time.LocalDate;
-
 import org.etf.pumpd.converter.StatusPrijaveConverter;
 import org.etf.pumpd.enums.*;
-import org.hibernate.annotations.Generated;
 
 import jakarta.persistence.*;
 import jakarta.persistence.EmbeddedId;
@@ -14,22 +11,19 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 
 /**
- * Prijava člana na termin (zahtjev iz 9.2, obrada u 10.12/10.13). idZahtjeva je requestId
- * iz ugovora: baza ga dodjeljuje (AUTO_INCREMENT, nije primarni ključ), a Hibernate ga
- * čita odmah nakon upisa (@Generated).
+ * Prihvaćen član na jednom terminu (status PRIJAVLJEN ili PRISUTAN), izvor za istoriju treninga (2.4).
+ * Zahtjev se šalje za cijelu grupu (PrijavaNaProgram), a ovi redovi nastaju kad ga trener prihvati.
  */
 @Entity
 @Table(name="clan_na_terminu")
 public class ClanNaTerminu {
 
-	public ClanNaTerminu(Clan clan, Termin termin, StatusPrijave status,
-			LocalDate datumZahtjeva) {
+	public ClanNaTerminu(Clan clan, Termin termin, StatusPrijave status) {
 		super();
 		this.id = new ClanNaTerminuId(termin.getId(),clan.getNalog().getId());
 		this.clan = clan;
 		this.termin = termin;
 		this.status = status;
-		this.datumZahtjeva = datumZahtjeva;
 	}
 
 	@EmbeddedId
@@ -49,29 +43,11 @@ public class ClanNaTerminu {
 	@Column(name="status",nullable=false)
 	private StatusPrijave status;
 	
-	@Generated
-	@Column(name="idzahtjev",insertable=false,updatable=false)
-	private Integer idZahtjeva;
-	
-	@Column(name="datumZahtjeva")
-	private LocalDate datumZahtjeva;
-	
 	protected ClanNaTerminu()
 	{
 		
 	}
 
-	public void postaviStatus(StatusPrijave status)
-	{
-		this.status=status;
-	}
-
-	/** 9.2: novi zahtjev nakon odbijanja ili otkazivanja koristi isti red (isti requestId). */
-	public void ponoviZahtjev(LocalDate datumZahtjeva)
-	{
-		this.status=StatusPrijave.NA_CEKANJU;
-		this.datumZahtjeva=datumZahtjeva;
-	}
 	public ClanNaTerminuId getId() {
 		return id;
 	}
@@ -87,14 +63,4 @@ public class ClanNaTerminu {
 	public StatusPrijave getStatus() {
 		return status;
 	}
-
-	public Integer getIdZahtjeva() {
-		return idZahtjeva;
-	}
-
-	public LocalDate getDatumZahtjeva() {
-		return datumZahtjeva;
-	}
-	
-
 }

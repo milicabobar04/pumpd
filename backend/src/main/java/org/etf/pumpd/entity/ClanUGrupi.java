@@ -5,8 +5,8 @@ import java.time.LocalDate;
 import jakarta.persistence.*;
 
 /**
- * Član grupe. Pravilo za oba toka: prihvaćen član termina (ClanNaTerminu sa statusom
- * PRIJAVLJEN ili PRISUTAN) uvijek ima i ovaj red, a broj ovih redova je broj zauzetih mjesta.
+ * Član grupe (programa). Ima ga svaka prihvaćena prijava (PrijavaNaProgram sa statusom PRIJAVLJEN),
+ * a broj ovih redova je broj zauzetih mjesta. Ko se odjavi gubi ovaj red, ali zadržava prošle termine.
  */
 @Entity
 @Table(name="clan_u_grupi")
