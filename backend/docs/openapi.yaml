@@ -2517,6 +2517,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+    put:
+      summary: Izmjena radnika (ime, prezime, email)
+      description: >
+        Samo ADMIN. Sva tri polja su obavezna (ista pravila kao pri dodavanju). Email koji koristi
+        neki drugi nalog daje 409; radnik može zadržati svoj email. Radnik ostaje prijavljen (token
+        se veže za nalog, ne za email), a od sljedeće prijave koristi novi email.
+      tags: [ Administrator ]
+      parameters:
+        - name: workerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, surname, email]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 45 }
+                surname: { type: string, minLength: 1, maxLength: 45 }
+                email: { type: string, format: email, maxLength: 100 }
+      responses:
+        '200':
+          description: Radnik izmijenjen
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        '400':
+          description: Nevalidni podaci ili workerId nije broj
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Radnik ne postoji, obrisan je ili je id administratora
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email već koristi drugi nalog
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       summary: Uklanjanje radnika (SU-58)
       description: >

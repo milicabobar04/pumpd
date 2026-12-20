@@ -363,6 +363,57 @@ class TokAIntegracioniTest {
         get_(token, "/api/admin/workers").andExpect(status().isForbidden());
     }
 
+    // ------------------------------------------------------------ 12.9 izmjena radnika
+
+    private ResultActions put_(String token, String ruta, String tijelo) throws Exception {
+        return mockMvc.perform(put(ruta)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(tijelo));
+    }
+
+    private static String radnikJson(String ime, String prezime, String email) {
+        return "{\"name\":\"%s\",\"surname\":\"%s\",\"email\":\"%s\"}".formatted(ime, prezime, email);
+    }
+
+    @Test
+    void adminMijenjaEmailRadnikaKojiOstajePrijavljen() throws Exception {
+        String stari = jedinstvenEmail("radnik");
+        int id = dodajRadnika(stari);
+        String lozinka = lozinkaZa(stari);
+        String token = prijava(stari, lozinka);
+        String novi = jedinstvenEmail("radnik.novi");
+
+        put_(admin, "/api/admin/workers/" + id, radnikJson("Novo", "Prezime", novi))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Radnik je uspjesno izmijenjen."));
+
+        get_(admin, "/api/admin/workers/" + id)
+                .andExpect(jsonPath("$.name").value("Novo"))
+                .andExpect(jsonPath("$.surname").value("Prezime"))
+                .andExpect(jsonPath("$.email").value(novi));
+        get_(token, "/api/worker/members").andExpect(status().isOk());   // token pamti id, ne email
+        prijavaZahtjev(stari, lozinka).andExpect(status().isUnauthorized());
+        assertEquals("WORKER", uloga(novi, lozinka));
+    }
+
+    @Test
+    void izmjenaRadnikaNaZauzetEmailVraca409() throws Exception {
+        String email = jedinstvenEmail("radnik");
+        int id = dodajRadnika(email);
+
+        put_(admin, "/api/admin/workers/" + id, radnikJson("Haris", "Zukić", "clan1@pumpd.local"))
+                .andExpect(status().isConflict());
+        // svoj email (i drugačijim velikim slovima) nije zauzet
+        put_(admin, "/api/admin/workers/" + id, radnikJson("Haris", "Zukić", email.toUpperCase()))
+                .andExpect(status().isOk());
+        put_(admin, "/api/admin/workers/" + idSeedNaloga("admin@pumpd.local"),
+                radnikJson("Haris", "Zukić", jedinstvenEmail("x")))
+                .andExpect(status().isNotFound());
+        put_(radnik, "/api/admin/workers/" + id, radnikJson("Haris", "Zukić", email))
+                .andExpect(status().isForbidden());
+    }
+
     // ------------------------------------------------------------ meko brisanje (11.4, 12.4, 12.8)
 
     @Test
