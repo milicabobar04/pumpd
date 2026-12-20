@@ -1,5 +1,6 @@
 package org.etf.pumpd;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
@@ -468,5 +469,33 @@ class TokBIntegracioniTest {
                 "SELECT status FROM problem WHERE idproblem = ?", String.class, issueId));
 
         patch_(admin, "/api/admin/issues/999999", "{\"status\":\"PROCESSED\"}").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void problemiSeFiltrirajuPoPerioduIStatusu() throws Exception {
+        Korisnik clan = noviClan("Filter", "Problema");
+        int[] id = new int[3];
+        String[] vrijeme = {"2020-03-01 00:00:00", "2020-03-10 23:59:59", "2020-03-11 00:00:00"};
+        for (int i = 0; i < id.length; i++) {
+            id[i] = broj(post_(clan.token(), "/api/issues", "{\"title\":\"Filter\",\"description\":\"Opis.\"}")
+                    .andExpect(status().isCreated()), "$.issueId");
+            jdbc.update("UPDATE problem SET vrijeme = ? WHERE idproblem = ?", vrijeme[i], id[i]);
+        }
+        patch_(admin, "/api/admin/issues/" + id[0], "{\"status\":\"PROCESSED\"}").andExpect(status().isOk());
+
+        // oba granična dana su uključena, a 11.3. u ponoć je već sljedeći dan
+        get_(admin, "/api/admin/issues?from=2020-03-01&to=2020-03-10")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].issueId", contains(id[1], id[0])));
+        get_(admin, "/api/admin/issues?from=2020-03-01&to=2020-03-10&status=UNPROCESSED")
+                .andExpect(jsonPath("$[*].issueId", contains(id[1])));
+        get_(admin, "/api/admin/issues?to=2020-03-31")
+                .andExpect(jsonPath("$[*].issueId", contains(id[2], id[1], id[0])));
+        get_(admin, "/api/admin/issues?from=2020-03-11")
+                .andExpect(jsonPath("$[*].issueId", hasItem(id[2])))
+                .andExpect(jsonPath("$[*].issueId", not(hasItem(id[1]))));
+
+        get_(admin, "/api/admin/issues?from=2020-03-10&to=2020-03-01").andExpect(status().isBadRequest());
+        get_(admin, "/api/admin/issues?from=10.3.2020").andExpect(status().isBadRequest());
     }
 }

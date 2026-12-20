@@ -73,7 +73,7 @@ class AdminProblemiControllerTest {
                     .thenReturn(Optional.of(new JwtPodaci(idNalog, "jti-" + uloga.name(), Instant.MAX)));
             when(korisnikService.odrediUlogu(idNalog)).thenReturn(Optional.of(uloga));
         }
-        when(problemService.listaProblema(any())).thenReturn(List.of());
+        when(problemService.listaProblema(any(), any(), any())).thenReturn(List.of());
     }
 
     private static String bearer(Uloga uloga) {
@@ -104,7 +104,7 @@ class AdminProblemiControllerTest {
     void samoAdministratorVidiProbleme(Uloga uloga) throws Exception {
         mockMvc.perform(get(RUTA).header(HttpHeaders.AUTHORIZATION, bearer(uloga)))
                 .andExpect(status().isForbidden());
-        verify(problemService, never()).listaProblema(any());
+        verify(problemService, never()).listaProblema(any(), any(), any());
     }
 
     @ParameterizedTest
@@ -118,7 +118,7 @@ class AdminProblemiControllerTest {
 
     @Test
     void listaUFormatuIzUgovora() throws Exception {
-        when(problemService.listaProblema(isNull())).thenReturn(List.of(new ProblemDto(
+        when(problemService.listaProblema(isNull(), isNull(), isNull())).thenReturn(List.of(new ProblemDto(
                 2, "Nema tople vode", "U svlacionici nema tople vode.", StatusProblema.IN_PROGRESS,
                 LocalDate.of(2026, 11, 11))));
 
@@ -145,7 +145,26 @@ class AdminProblemiControllerTest {
                         .header(HttpHeaders.AUTHORIZATION, bearer(Uloga.ADMIN)))
                 .andExpect(status().isOk());
 
-        verify(problemService).listaProblema(status);
+        verify(problemService).listaProblema(status, null, null);
+    }
+
+    @Test
+    void filterPoPerioduStizeDoServisa() throws Exception {
+        mockMvc.perform(get(RUTA).param("status", "UNPROCESSED").param("from", "2026-12-01").param("to", "2026-12-20")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(Uloga.ADMIN)))
+                .andExpect(status().isOk());
+
+        verify(problemService).listaProblema(StatusProblema.UNPROCESSED,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 20));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"from", "to"})
+    void neispravanDatumVraca400(String parametar) throws Exception {
+        mockMvc.perform(get(RUTA).param(parametar, "01.12.2026")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(Uloga.ADMIN)))
+                .andExpect(status().isBadRequest());
+        verify(problemService, never()).listaProblema(any(), any(), any());
     }
 
     @Test

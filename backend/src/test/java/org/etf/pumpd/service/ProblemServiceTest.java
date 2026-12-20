@@ -138,24 +138,40 @@ class ProblemServiceTest {
 
     @Test
     void listaBezFilteraVracaSveUFormatuIzUgovora() {
-        when(problemRepository.findAllByOrderByVrijemeDescIdDesc()).thenReturn(List.of(
+        when(problemRepository.pretraga(null, null, null)).thenReturn(List.of(
                 problem(2, "Nema tople vode", StatusProblema.IN_PROGRESS, LocalDateTime.of(2026, 10, 28, 23, 59)),
                 problem(1, "Traka", StatusProblema.UNPROCESSED, LocalDateTime.of(2026, 10, 27, 8, 0))));
 
-        List<ProblemDto> lista = servis.listaProblema(null);
+        List<ProblemDto> lista = servis.listaProblema(null, null, null);
 
         assertEquals(List.of(
                 new ProblemDto(2, "Nema tople vode", "Opis 2", StatusProblema.IN_PROGRESS, LocalDate.of(2026, 10, 28)),
                 new ProblemDto(1, "Traka", "Opis 1", StatusProblema.UNPROCESSED, LocalDate.of(2026, 10, 27))), lista);
-        verify(problemRepository, never()).findByStatusOrderByVrijemeDescIdDesc(any());
     }
 
     @Test
-    void listaSaFilteromPitaRepozitorijumZaTajStatus() {
-        when(problemRepository.findByStatusOrderByVrijemeDescIdDesc(StatusProblema.PROCESSED)).thenReturn(List.of());
+    void filteriStizuDoRepozitorijumaAObaDanaSuUkljucena() {
+        servis.listaProblema(StatusProblema.UNPROCESSED, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 28));
 
-        assertTrue(servis.listaProblema(StatusProblema.PROCESSED).isEmpty());
-        verify(problemRepository, never()).findAllByOrderByVrijemeDescIdDesc();
+        verify(problemRepository).pretraga(StatusProblema.UNPROCESSED,
+                LocalDateTime.of(2026, 10, 1, 0, 0), LocalDateTime.of(2026, 10, 28, 23, 59, 59));
+    }
+
+    @Test
+    void mozeSamoJednaGranicaPerioda() {
+        servis.listaProblema(null, LocalDate.of(2026, 10, 1), null);
+        verify(problemRepository).pretraga(null, LocalDateTime.of(2026, 10, 1, 0, 0), null);
+
+        servis.listaProblema(null, null, LocalDate.of(2026, 10, 28));
+        verify(problemRepository).pretraga(null, null, LocalDateTime.of(2026, 10, 28, 23, 59, 59));
+    }
+
+    @Test
+    void istiDanJeIspravanAObrnutPeriodNije() {
+        LocalDate dan = LocalDate.of(2026, 10, 28);
+        assertTrue(servis.listaProblema(null, dan, dan).isEmpty());
+
+        assertStatus(400, () -> servis.listaProblema(null, dan, dan.minusDays(1)));
     }
 
     // ------------------------------------------------------------ 4.3 promjena statusa

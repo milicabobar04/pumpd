@@ -1,6 +1,7 @@
 package org.etf.pumpd.service;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -87,14 +88,20 @@ public class ProblemService {
 		return ocisceno;
 	}
 
-	/** 4.2: svi prijavljeni problemi, ili samo oni sa zadatim statusom (null = bez filtera). */
+	/**
+	 * 4.2: prijavljeni problemi, po želji samo sa zadatim statusom i prijavljeni u periodu od-do
+	 * (oba dana uključena). Svaki filter je neobavezan (null = bez tog filtera).
+	 */
 	@Transactional(readOnly = true)
-	public List<ProblemDto> listaProblema(StatusProblema status)
+	public List<ProblemDto> listaProblema(StatusProblema status, LocalDate od, LocalDate doDatuma)
 	{
-		List<Problem> problemi = status == null
-				? problemRepository.findAllByOrderByVrijemeDescIdDesc()
-				: problemRepository.findByStatusOrderByVrijemeDescIdDesc(status);
-		return problemi.stream()
+		if (od != null && doDatuma != null && od.isAfter(doDatuma)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Datum from ne moze biti poslije datuma to.");
+		}
+		// kolona vrijeme je DATETIME bez dijelova sekunde, pa je 23:59:59 zadnji trenutak u danu
+		return problemRepository.pretraga(status,
+				od == null ? null : od.atStartOfDay(),
+				doDatuma == null ? null : doDatuma.atTime(23, 59, 59)).stream()
 				.map(p -> new ProblemDto(p.getId(), p.getNaslov(), p.getOpis(), p.getStatus(),
 						p.getVrijeme().toLocalDate()))
 				.toList();
