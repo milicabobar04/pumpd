@@ -2,7 +2,9 @@ package org.etf.pumpd;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -18,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -191,5 +194,41 @@ class PlanTreningaIntegracioniTest {
     @Test
     void radnikNemaPristupPlanovima() throws Exception {
         zahtjev(get(RUTA), radnik, null).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void cardioVjezbaSeCuvaIPrebacujeUObaSmjera() throws Exception {
+        String odgovor = zahtjev(post(RUTA), clan1, """
+                {"name":"Kardio","durationMinutes":60,
+                 "exercises":[{"name":"Trcanje","durationMinutes":20},
+                              {"name":"Cucanj","numSets":4,"numRepetitions":8}]}
+                """).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        int planId = JsonPath.read(odgovor, "$.planId");
+        zahtjev(get(RUTA + "/" + planId), clan1, null)
+                .andExpect(jsonPath("$.exercises[0].durationMinutes").value(20))
+                .andExpect(jsonPath("$.exercises[0].numSets").value(nullValue()))
+                .andExpect(jsonPath("$.exercises[0].numRepetitions").value(nullValue()))
+                .andExpect(jsonPath("$.exercises[1].numSets").value(4))
+                .andExpect(jsonPath("$.exercises[1].durationMinutes").value(nullValue()));
+
+        List<Integer> id = idVjezbi(clan1, planId);
+        zahtjev(put(RUTA + "/" + planId), clan1, """
+                {"name":"Kardio","durationMinutes":60,
+                 "exercises":[{"exerciseId":%d,"name":"Sprint","numSets":5,"numRepetitions":2},
+                              {"exerciseId":%d,"name":"Bicikl","durationMinutes":15}]}
+                """.formatted(id.get(0), id.get(1))).andExpect(status().isOk());
+        zahtjev(get(RUTA + "/" + planId), clan1, null)
+                .andExpect(jsonPath("$.exercises[0].numSets").value(5))
+                .andExpect(jsonPath("$.exercises[0].durationMinutes").value(nullValue()))
+                .andExpect(jsonPath("$.exercises[1].numSets").value(nullValue()))
+                .andExpect(jsonPath("$.exercises[1].durationMinutes").value(15));
+    }
+
+    @Test
+    void bazaNeDozvoljavaSerijeIMinuteZajedno() throws Exception {
+        int planId = kreiraj(clan1, "Provjera baze");
+
+        assertThrows(DataAccessException.class, () -> jdbc.update(
+                "UPDATE vjezba_u_treningu SET trajanjeMinuta = 20 WHERE plan_treninga_idplanTreninga = ?", planId));
     }
 }

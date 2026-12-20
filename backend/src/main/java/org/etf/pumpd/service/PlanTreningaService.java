@@ -44,7 +44,7 @@ public class PlanTreningaService {
 	public PlanDetaljiDto detaljiPlana(Integer idKorisnika,Integer planId)
 	{
 		PlanTreninga plan=ucitajSvoj(idKorisnika,planId);
-		List<VjezbaDto> vjezbe=plan.getVjezbeUredom().stream().map(v->new VjezbaDto(v.getVjezba().getId(),v.getVjezba().getNaziv(),v.getBrojSerija(),v.getBrojPonavljanja())).toList();
+		List<VjezbaDto> vjezbe=plan.getVjezbeUredom().stream().map(v->new VjezbaDto(v.getVjezba().getId(),v.getVjezba().getNaziv(),v.getBrojSerija(),v.getBrojPonavljanja(),v.getTrajanjeMinuta())).toList();
 		return new PlanDetaljiDto(plan.getId(),plan.getNaziv(),plan.getOpis(),plan.getTrajanjeMinuta(),vjezbe);
 	}
 	
@@ -102,7 +102,7 @@ public class PlanTreningaService {
 			if (v.exerciseId() == null) {
 				dodajVjezbu(plan, v);
 			} else {
-				postojece.get(v.exerciseId()).izmjeni(v.name().trim(), v.numSets(), v.numRepetitions());
+				postojece.get(v.exerciseId()).izmjeni(v.name().trim(), v.numSets(), v.numRepetitions(), v.durationMinutes());
 			}
 		}
 
@@ -134,7 +134,7 @@ public class PlanTreningaService {
 
 	private void dodajVjezbu(PlanTreninga plan, VjezbaZahtjev v) {
 		Vjezba vjezba = vjezbaRepository.save(new Vjezba(v.name().trim()));
-		plan.getVjezbe().add(new VjezbaUTreningu(vjezba, plan, v.numSets(), v.numRepetitions()));
+		plan.getVjezbe().add(new VjezbaUTreningu(vjezba, plan, v.numSets(), v.numRepetitions(), v.durationMinutes()));
 	}
 
 	

@@ -86,7 +86,7 @@ class PlanTreningaControllerTest {
         when(planService.listaPlanova(anyInt()))
                 .thenReturn(List.of(new PlanListDto(10, "Snaga", null, 60)));
         when(planService.detaljiPlana(anyInt(), anyInt())).thenReturn(new PlanDetaljiDto(10, "Snaga", "Opis", 60,
-                List.of(new VjezbaDto(21, "Cucanj", 4, 8))));
+                List.of(new VjezbaDto(21, "Cucanj", 4, 8, null), new VjezbaDto(22, "Trcanje", null, null, 20))));
         when(planService.kreirajPlan(anyInt(), any(), any()))
                 .thenReturn(new KreiranjePlanaOdgovor(10, "Plan treninga je kreiran."));
         when(planService.izmijeniPlan(anyInt(), anyInt(), any())).thenReturn(new PorukaDto("Plan treninga je izmijenjen."));
@@ -137,7 +137,9 @@ class PlanTreningaControllerTest {
                 .andExpect(jsonPath("$.planId").value(10))
                 .andExpect(jsonPath("$.exercises[0].exerciseId").value(21))
                 .andExpect(jsonPath("$.exercises[0].numSets").value(4))
-                .andExpect(jsonPath("$.exercises[0].numRepetitions").value(8));
+                .andExpect(jsonPath("$.exercises[0].numRepetitions").value(8))
+                .andExpect(jsonPath("$.exercises[0].obim").doesNotExist())
+                .andExpect(jsonPath("$.exercises[1].durationMinutes").value(20));
     }
 
     @Test
@@ -146,6 +148,17 @@ class PlanTreningaControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.planId").value(10));
         verify(planService).kreirajPlan(eq(Uloga.TRAINER.ordinal() + 1), eq(Uloga.TRAINER), any());
+    }
+
+    @Test
+    void cardioVjezbaBezSerijaJeIspravna() throws Exception {
+        String tijelo = """
+                {"name":"Kardio","durationMinutes":30,
+                 "exercises":[{"name":"Trcanje","durationMinutes":20},
+                              {"name":"Cucanj","numSets":4,"numRepetitions":8,"durationMinutes":null}]}
+                """;
+        posalji(post(RUTA), Uloga.MEMBER, tijelo).andExpect(status().isCreated());
+        posalji(put(RUTA + "/10"), Uloga.MEMBER, tijelo).andExpect(status().isOk());
     }
 
     @Test
@@ -170,6 +183,12 @@ class PlanTreningaControllerTest {
             "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[{\"name\":\"A\",\"numSets\":0,\"numRepetitions\":1}]}",
             "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[{\"name\":\"A\",\"numSets\":1}]}",
             "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[{\"name\":\"A\",\"numSets\":1.5,\"numRepetitions\":1}]}",
+            "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[{\"name\":\"A\"}]}",
+            "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[{\"name\":\"A\",\"numRepetitions\":1}]}",
+            "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[{\"name\":\"A\",\"numSets\":3,\"numRepetitions\":10,\"durationMinutes\":20}]}",
+            "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[{\"name\":\"A\",\"numSets\":3,\"durationMinutes\":20}]}",
+            "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[{\"name\":\"A\",\"durationMinutes\":0}]}",
+            "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[{\"name\":\"A\",\"durationMinutes\":601}]}",
             "{\"name\":\"Plan\",\"durationMinutes\":60,\"exercises\":[null]}"
     })
     void neispravnoTijeloVraca400(String tijelo) throws Exception {

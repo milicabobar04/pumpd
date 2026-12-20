@@ -18,13 +18,14 @@ public class VjezbaUTreningu {
 	}
 
 	public VjezbaUTreningu(Vjezba vjezba, PlanTreninga plan, Integer brojSerija,
-			Integer brojPonavljanja) {
+			Integer brojPonavljanja, Integer trajanjeMinuta) {
 		super();
 		this.id = new VjezbaUTreninguId(vjezba.getId(),plan.getId());
 		this.vjezba = vjezba;
 		this.plan = plan;
 		this.brojSerija = brojSerija;
 		this.brojPonavljanja = brojPonavljanja;
+		this.trajanjeMinuta = trajanjeMinuta;
 	}
 
 	@EmbeddedId
@@ -45,6 +46,10 @@ public class VjezbaUTreningu {
 	
 	@Column(name="brojPonavljanja")
 	private Integer brojPonavljanja;
+
+	/** Samo za cardio vježbu; tada su brojSerija i brojPonavljanja null (chk_vjezba_trajanje). */
+	@Column(name="trajanjeMinuta")
+	private Integer trajanjeMinuta;
 
 	public VjezbaUTreninguId getId() {
 		return id;
@@ -72,11 +77,16 @@ public class VjezbaUTreningu {
 		return brojPonavljanja;
 	}
 
-	public void izmjeni(String naziv,Integer brojSerija,Integer brojPonavljanja)
+	public Integer getTrajanjeMinuta() {
+		return trajanjeMinuta;
+	}
+
+	public void izmjeni(String naziv,Integer brojSerija,Integer brojPonavljanja,Integer trajanjeMinuta)
 	{
 		this.vjezba.setNaziv(naziv);
 		this.brojSerija=brojSerija;
 		this.brojPonavljanja=brojPonavljanja;
+		this.trajanjeMinuta=trajanjeMinuta;
 	}
 	
 	
