@@ -2,12 +2,14 @@ package org.etf.pumpd.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,6 +20,7 @@ import java.util.Optional;
 import org.etf.pumpd.config.SecurityConfig;
 import org.etf.pumpd.dto.DodavanjeRadnikaOdgovor;
 import org.etf.pumpd.dto.DodavanjeRadnikaZahtjev;
+import org.etf.pumpd.dto.IzmjenaRadnikaZahtjev;
 import org.etf.pumpd.dto.PorukaDto;
 import org.etf.pumpd.dto.RadnikDto;
 import org.etf.pumpd.enums.Uloga;
@@ -45,7 +48,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Test ruta 12.5–12.7 zajedno sa pravilima pristupa iz SecurityConfig (bez baze). */
+/** Test ruta 12.5–12.9 zajedno sa pravilima pristupa iz SecurityConfig (bez baze). */
 @WebMvcTest(AdminRadniciController.class)
 @Import({SecurityConfig.class, JsonAuthenticationEntryPoint.class, JsonAccessDeniedHandler.class,
         JsonGreskaPisac.class})
@@ -282,5 +285,77 @@ class AdminRadniciControllerTest {
         posalji("{\"name\":\"Haris\",\"surname\":\"Zukić\",\"email\":\"haris@mail.com\",\"password\":\"x\"}", Uloga.ADMIN)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.temporaryPassword").value("Privremena7k"));
+    }
+
+    // ------------------------------------------------------------ 12.9 izmjena
+
+    private ResultActions izmijeni(String tijelo, Uloga uloga) throws Exception {
+        return mockMvc.perform(put(RUTA + "/2")
+                .header(HttpHeaders.AUTHORIZATION, bearer(uloga))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(tijelo));
+    }
+
+    @Test
+    void izmjenaVraca200SaPorukom() throws Exception {
+        when(adminRadniciService.izmijeniRadnika(eq(2), any()))
+                .thenReturn(new PorukaDto("Radnik je uspjesno izmijenjen."));
+
+        izmijeni(ISPRAVAN_RADNIK, Uloga.ADMIN)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Radnik je uspjesno izmijenjen."));
+
+        verify(adminRadniciService).izmijeniRadnika(2,
+                new IzmjenaRadnikaZahtjev("Haris", "Zukić", "haris@mail.com"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"surname\":\"Zukić\",\"email\":\"haris@mail.com\"}",
+            "{\"name\":\"Haris\",\"surname\":\" \",\"email\":\"haris@mail.com\"}",
+            "{\"name\":\"Haris\",\"surname\":\"Zukić\"}",
+            "{\"name\":\"Haris\",\"surname\":\"Zukić\",\"email\":\"nije-email\"}",
+            "{ovo nije json"
+    })
+    void izmjenaSaNevalidnimPodacimaVraca400(String tijelo) throws Exception {
+        izmijeni(tijelo, Uloga.ADMIN)
+                .andExpect(status().isBadRequest());
+
+        verify(adminRadniciService, never()).izmijeniRadnika(anyInt(), any());
+    }
+
+    @Test
+    void izmjenaNepostojecegVraca404() throws Exception {
+        when(adminRadniciService.izmijeniRadnika(anyInt(), any()))
+                .thenThrow(new ResursNijePronadjenException("Radnik ne postoji."));
+
+        izmijeni(ISPRAVAN_RADNIK, Uloga.ADMIN)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Radnik ne postoji."));
+    }
+
+    @Test
+    void izmjenaNaZauzetEmailVraca409() throws Exception {
+        when(adminRadniciService.izmijeniRadnika(anyInt(), any()))
+                .thenThrow(new KonfliktException("Email vec postoji."));
+
+        izmijeni(ISPRAVAN_RADNIK, Uloga.ADMIN)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Email vec postoji."));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Uloga.class, names = {"MEMBER", "TRAINER", "WORKER"})
+    void izmjenaBezPravaVraca403(Uloga uloga) throws Exception {
+        izmijeni(ISPRAVAN_RADNIK, uloga)
+                .andExpect(status().isForbidden());
+
+        verify(adminRadniciService, never()).izmijeniRadnika(anyInt(), any());
+    }
+
+    @Test
+    void izmjenaBezTokenaVraca401() throws Exception {
+        mockMvc.perform(put(RUTA + "/2").contentType(MediaType.APPLICATION_JSON).content(ISPRAVAN_RADNIK))
+                .andExpect(status().isUnauthorized());
     }
 }

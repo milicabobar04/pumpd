@@ -18,6 +18,7 @@ import java.util.Optional;
 
 import org.etf.pumpd.dto.DodavanjeRadnikaOdgovor;
 import org.etf.pumpd.dto.DodavanjeRadnikaZahtjev;
+import org.etf.pumpd.dto.IzmjenaRadnikaZahtjev;
 import org.etf.pumpd.dto.RadnikDto;
 import org.etf.pumpd.entity.Nalog;
 import org.etf.pumpd.entity.Radnik;
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 class AdminRadniciServiceTest {
@@ -49,7 +51,8 @@ class AdminRadniciServiceTest {
         when(generatorLozinke.generisi()).thenReturn("Privremena7k");
         // pravi NoviNalogService nad mock repozitorijumom, da test pokriva cijeli tok dodavanja radnika
         servis = new AdminRadniciService(radnikRepository, zaposleniRepository,
-                new NoviNalogService(nalogRepository, new BCryptPasswordEncoder(4), generatorLozinke));
+                new NoviNalogService(nalogRepository, new BCryptPasswordEncoder(4), generatorLozinke),
+                nalogRepository);
     }
 
     private static Radnik radnik(int id, String ime, String prezime) {
@@ -166,5 +169,72 @@ class AdminRadniciServiceTest {
         when(radnikRepository.pronadjiAktivnog(99)).thenReturn(Optional.empty());
 
         assertThrows(ResursNijePronadjenException.class, () -> servis.ukloniRadnika(99));
+    }
+
+    // ------------------------------------------------------------ 12.9 izmjena radnika
+
+    private static final IzmjenaRadnikaZahtjev IZMJENA =
+            new IzmjenaRadnikaZahtjev("  Emina ", " Hodžić ", " emina.hodzic@mail.com ");
+
+    private Nalog postojeciRadnik() {
+        Radnik emina = radnik(2, "Emina", "Kurtović");
+        when(radnikRepository.pronadjiAktivnog(2)).thenReturn(Optional.of(emina));
+        return emina.getZaposleni().getNalog();
+    }
+
+    @Test
+    void izmjenaUpisujeOciscenoImePrezimeIEmail() {
+        Nalog nalog = postojeciRadnik();
+        when(nalogRepository.findByEmail("emina.hodzic@mail.com")).thenReturn(Optional.empty());
+
+        assertEquals("Radnik je uspjesno izmijenjen.", servis.izmijeniRadnika(2, IZMJENA).message());
+
+        assertEquals("Emina", nalog.getIme());
+        assertEquals("Hodžić", nalog.getPrezime());
+        assertEquals("emina.hodzic@mail.com", nalog.getEmail());
+        verify(nalogRepository).saveAndFlush(nalog);
+    }
+
+    @Test
+    void radnikMozeZadrzatiSvojEmail() {
+        Nalog nalog = postojeciRadnik();
+        when(nalogRepository.findByEmail("emina@pumpd.local")).thenReturn(Optional.of(nalog));
+
+        servis.izmijeniRadnika(2, new IzmjenaRadnikaZahtjev("Emina", "Hodžić", "emina@pumpd.local"));
+
+        assertEquals("Hodžić", nalog.getPrezime());
+        assertEquals("emina@pumpd.local", nalog.getEmail());
+    }
+
+    @Test
+    void emailDrugogNalogaBaca409INistaSeNeMijenja() {
+        Nalog nalog = postojeciRadnik();
+        Nalog drugi = new Nalog("Haris", "Zukić", "emina.hodzic@mail.com", "hash");
+        drugi.setId(7);
+        when(nalogRepository.findByEmail("emina.hodzic@mail.com")).thenReturn(Optional.of(drugi));
+
+        KonfliktException izuzetak = assertThrows(KonfliktException.class, () -> servis.izmijeniRadnika(2, IZMJENA));
+
+        assertEquals("Email vec postoji.", izuzetak.getMessage());
+        assertEquals("Kurtović", nalog.getPrezime());
+        assertEquals("emina@pumpd.local", nalog.getEmail());
+        verify(nalogRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void istovremenoZauzetEmailUBaziBaca409() {
+        postojeciRadnik();
+        when(nalogRepository.findByEmail(anyString())).thenReturn(Optional.empty());
+        when(nalogRepository.saveAndFlush(any(Nalog.class))).thenThrow(new DataIntegrityViolationException("unique"));
+
+        assertThrows(KonfliktException.class, () -> servis.izmijeniRadnika(2, IZMJENA));
+    }
+
+    @Test
+    void izmjenaNepostojecegIliObrisanogRadnikaBaca404() {
+        when(radnikRepository.pronadjiAktivnog(99)).thenReturn(Optional.empty());
+
+        assertThrows(ResursNijePronadjenException.class, () -> servis.izmijeniRadnika(99, IZMJENA));
+        verify(nalogRepository, never()).saveAndFlush(any());
     }
 }
