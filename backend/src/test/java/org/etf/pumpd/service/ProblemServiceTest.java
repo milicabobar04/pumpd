@@ -65,7 +65,7 @@ class ProblemServiceTest {
     void prijavljenKorisnikPravaPrijavuVezanuZaSvojNalog() {
         Nalog nalog = new Nalog("Amar", "Hodžić", "clan1@pumpd.local", "hash");
         nalog.setId(5);
-        when(nalogRepository.findById(5)).thenReturn(Optional.of(nalog));
+        when(nalogRepository.getReferenceById(5)).thenReturn(nalog);
 
         PrijavaProblemaOdgovor odgovor = servis.prijavi(5, new PrijavaProblemaZahtjev("  Pokvaren aparat ", " Traka 3 ne radi "));
 
@@ -83,41 +83,24 @@ class ProblemServiceTest {
     }
 
     @Test
-    void neprijavljenKorisnikPravaAnonimnuPrijavu() {
-        servis.prijavi(null, new PrijavaProblemaZahtjev("Naslov", "Opis"));
-
-        assertNull(sacuvaniProblem().getPrijavio());
-        verify(nalogRepository, never()).findById(any());
-    }
-
-    @Test
-    void tokenNalogaKojiNePostojiDajeAnonimnuPrijavu() {
-        when(nalogRepository.findById(99)).thenReturn(Optional.empty());
-
-        servis.prijavi(99, new PrijavaProblemaZahtjev("Naslov", "Opis"));
-
-        assertNull(sacuvaniProblem().getPrijavio());
-    }
-
-    @Test
     void praznNaslovIliOpisJeNeispravan() {
-        assertStatus(400, () -> servis.prijavi(null, new PrijavaProblemaZahtjev(null, "Opis")));
-        assertStatus(400, () -> servis.prijavi(null, new PrijavaProblemaZahtjev("   ", "Opis")));
-        assertStatus(400, () -> servis.prijavi(null, new PrijavaProblemaZahtjev("Naslov", null)));
-        assertStatus(400, () -> servis.prijavi(null, new PrijavaProblemaZahtjev("Naslov", "")));
+        assertStatus(400, () -> servis.prijavi(5, new PrijavaProblemaZahtjev(null, "Opis")));
+        assertStatus(400, () -> servis.prijavi(5, new PrijavaProblemaZahtjev("   ", "Opis")));
+        assertStatus(400, () -> servis.prijavi(5, new PrijavaProblemaZahtjev("Naslov", null)));
+        assertStatus(400, () -> servis.prijavi(5, new PrijavaProblemaZahtjev("Naslov", "")));
         verify(problemRepository, never()).save(any());
     }
 
     @Test
     void preDugNaslovIliOpisJeNeispravan() {
-        assertStatus(400, () -> servis.prijavi(null, new PrijavaProblemaZahtjev("a".repeat(151), "Opis")));
-        assertStatus(400, () -> servis.prijavi(null, new PrijavaProblemaZahtjev("Naslov", "a".repeat(501))));
+        assertStatus(400, () -> servis.prijavi(5, new PrijavaProblemaZahtjev("a".repeat(151), "Opis")));
+        assertStatus(400, () -> servis.prijavi(5, new PrijavaProblemaZahtjev("Naslov", "a".repeat(501))));
         verify(problemRepository, never()).save(any());
     }
 
     @Test
     void granicneDuzineSuDozvoljene() {
-        servis.prijavi(null, new PrijavaProblemaZahtjev("a".repeat(150), "b".repeat(500)));
+        servis.prijavi(5, new PrijavaProblemaZahtjev("a".repeat(150), "b".repeat(500)));
 
         Problem problem = sacuvaniProblem();
         assertEquals(150, problem.getNaslov().length());

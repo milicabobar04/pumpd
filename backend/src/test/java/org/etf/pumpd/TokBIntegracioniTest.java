@@ -442,7 +442,7 @@ class TokBIntegracioniTest {
     @Test
     void obradaProblemaMijenjaStatusIPostavljaAdministratora() throws Exception {
         String naslov = "IT problem " + System.nanoTime();
-        int issueId = broj(post_(null, "/api/issues", """
+        int issueId = broj(post_(noviClan("Prijava", "Problema").token(), "/api/issues", """
                 {"title":"%s","description":"Opis."}
                 """.formatted(naslov)).andExpect(status().isCreated()), "$.issueId");
 
@@ -469,6 +469,17 @@ class TokBIntegracioniTest {
                 "SELECT status FROM problem WHERE idproblem = ?", String.class, issueId));
 
         patch_(admin, "/api/admin/issues/999999", "{\"status\":\"PROCESSED\"}").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void prijavaProblemaTraziPrijavuIVezeSeZaNalog() throws Exception {
+        String tijelo = "{\"title\":\"Spam\",\"description\":\"Opis.\"}";
+        post_(null, "/api/issues", tijelo).andExpect(status().isUnauthorized());
+
+        Korisnik clan = noviClan("Prijava", "Problema");
+        int issueId = broj(post_(clan.token(), "/api/issues", tijelo).andExpect(status().isCreated()), "$.issueId");
+        assertEquals(clan.id(), jdbc.queryForObject(
+                "SELECT nalog_idnalog FROM problem WHERE idproblem = ?", Integer.class, issueId));
     }
 
     @Test

@@ -45,7 +45,6 @@ public class SecurityConfig {
 			.authorizeHttpRequests(zahtjevi -> zahtjevi
 				.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/gym/info").permitAll()
-				.requestMatchers(HttpMethod.POST, "/api/issues").permitAll()
 				.requestMatchers("/error").permitAll()
 				.requestMatchers("/api/worker/attendance/**").hasRole("WORKER")          
 				.requestMatchers("/api/worker/**").hasAnyRole("WORKER", "ADMIN")         

@@ -37,8 +37,9 @@ specifikacije, zajedno sa testovima koji ih dokazuju i poznatim ograničenjima.
 Uloge su `MEMBER`, `TRAINER`, `WORKER` i `ADMIN`. Pravila su u `config/SecurityConfig.java` i
 prate polje „Pristup“ iz API ugovora.
 
-- Javne su samo: prijava (1.1), prijava problema (4.1), informacije o teretani (5.1) i čitanje
-  slike objave (`GET /api/images/{ime}`, ime je nasumičan UUID koji se ne može pogoditi).
+- Javne su samo: prijava (1.1), informacije o teretani (5.1) i čitanje slike objave
+  (`GET /api/images/{ime}`, ime je nasumičan UUID koji se ne može pogoditi).
+- Prijava problema (4.1) traži prijavljenog korisnika, da neko bez naloga ne bi slao spam.
 - Sve ostale rute traže prijavu, **uključujući rute koje ne postoje** (`anyRequest().authenticated()`),
   pa se bez tokena ne može ni ispitivati koje rute postoje.
 - Pogrešna uloga dobija **403**, a zahtjev bez tokena **401**, uz poruku u JSON obliku.

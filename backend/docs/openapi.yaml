@@ -446,9 +446,7 @@ paths:
   /issues:
     post:
       summary: Prijava problema (SU-01) 
-      security:
-        - {}
-        - bearerAuth: []
+      description: Sve uloge, ali samo uz prijavu (bez tokena 401). Problem se veže za nalog koji ga je prijavio.
       tags: [ Prijave problema ]
       requestBody:
         required: true
@@ -476,6 +474,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /admin/issues:
     get:
