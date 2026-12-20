@@ -194,8 +194,11 @@ paths:
                 properties:
                   paymentDate: { type: string, format: date }
                   validUntil: { type: string, format: date }
-                  price: { type: number }
+                  price: { type: number, description: Cijena u trenutku uplate }
                   isActive: { type: boolean }
+                  tierId: { type: integer, nullable: true }
+                  tierName: { type: string, nullable: true }
+                  isStudent: { type: boolean }
                   qrCodeUrl:
                     type: string
                     description: >
@@ -208,6 +211,30 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/Error'
+
+  /membership-tiers:
+    get:
+      summary: Cjenovnik članarina (tierovi)
+      description: >
+        Sve prijavljene uloge. Mjesečne cijene, od najjeftinijeg tiera: price je klasična, a
+        studentPrice studentska cijena.
+      tags: [ Nalog i profil ]
+      responses:
+        '200':
+          description: Lista tierova
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tierId: { type: integer }
+                    name: { type: string, example: Standard }
+                    price: { type: number, example: 50 }
+                    studentPrice: { type: number, example: 40 }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /users/training-history:
     get:
@@ -2103,8 +2130,11 @@ paths:
                 properties:
                   paymentDate: { type: string, format: date }
                   validUntil: { type: string, format: date }
-                  price: { type: number }
+                  price: { type: number, description: Cijena u trenutku uplate }
                   isActive: { type: boolean }
+                  tierId: { type: integer, nullable: true }
+                  tierName: { type: string, nullable: true }
+                  isStudent: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2114,8 +2144,11 @@ paths:
     put:
       summary: Uređivanje statusa članarine (SU-49)
       description: >
-        Postavlja članarinu članu. Ako član nema članarinu, kreira se.
-        400 ako neko polje nedostaje, ako je validUntil prije paymentDate ili je price negativan.
+        Postavlja članarinu članu. Ako član nema članarinu, kreira se. Šalje se tierId (iz
+        /membership-tiers) i po želji isStudent (podrazumijevano false), a cijenu određuje server.
+        Ručno unesena cijena (price) umjesto tierId prima se samo dok aplikacija ne pređe na tierove.
+        400 ako neki datum nedostaje, ako je validUntil prije paymentDate, ako su poslani i tierId i
+        price ili nijedno, ako tier ne postoji ili je price negativan.
         404 ako član ne postoji.
       tags: [ Zaposleni ]
       parameters:
@@ -2130,11 +2163,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [ paymentDate, validUntil, price ]
+              required: [ paymentDate, validUntil ]
               properties:
                 paymentDate: { type: string, format: date }
                 validUntil: { type: string, format: date }
-                price: { type: number, minimum: 0, maximum: 100000 }
+                tierId: { type: integer }
+                isStudent: { type: boolean, default: false }
+                price: { type: number, minimum: 0, maximum: 100000, deprecated: true }
       responses:
         '200':
           description: Članarina sačuvana (izmijenjena ili kreirana)
@@ -2158,7 +2193,8 @@ paths:
       summary: Produženje članarine (SU-49)
       description: >
         Aktivna članarina (uključujući onu koja ističe danas) produžava se od validUntil,
-        istekla od današnjeg dana. paymentDate postaje današnji datum, cijena se ne mijenja.
+        istekla od današnjeg dana. paymentDate postaje današnji datum. Tier ostaje isti, a cijena se
+        osvježava iz cjenovnika; članarina bez tiera zadržava cijenu.
         400 ako numMonths nije cijeli broj od 1 do 24.
         404 ako član ne postoji ili nema članarinu (prvo je treba postaviti preko PUT).
       tags: [ Zaposleni ]

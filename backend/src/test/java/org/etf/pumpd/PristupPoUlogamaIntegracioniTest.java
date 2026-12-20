@@ -84,6 +84,7 @@ class PristupPoUlogamaIntegracioniTest {
             r("PUT", "/api/users/my-profile", SVI),
             r("PUT", "/api/users/my-password", SVI),
             r("GET", "/api/membership/my-status", Set.of(M)),
+            r("GET", "/api/membership-tiers", SVI),
             r("GET", "/api/users/training-history", Set.of(M)),
             // 3. planovi treninga
             r("GET", "/api/training-plans", Set.of(M, T)),
@@ -220,7 +221,7 @@ class PristupPoUlogamaIntegracioniTest {
                 .map(r -> r.kljuc().replace("/api/images/{}.jpg", "/api/images/{}"))
                 .collect(Collectors.toCollection(TreeSet::new));
 
-        assertEquals(70, uOpenApi.size(), "broj ruta u openapi.yaml");
+        assertEquals(71, uOpenApi.size(), "broj ruta u openapi.yaml");
         assertEquals(uOpenApi, uTabeli);
         assertEquals(PRISTUP.size(), uTabeli.size(), "ruta je u tabeli dvaput");
     }

@@ -19,6 +19,7 @@ import java.util.Optional;
 import org.etf.pumpd.config.SecurityConfig;
 import org.etf.pumpd.dto.ClanarinaClanaDto;
 import org.etf.pumpd.dto.ClanarinaDto;
+import org.etf.pumpd.dto.IzmjenaClanarineZahtjev;
 import org.etf.pumpd.dto.PorukaDto;
 import org.etf.pumpd.dto.ProduzenjeClanarineOdgovor;
 import org.etf.pumpd.enums.Uloga;
@@ -44,6 +45,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * Rute članarine (član: /api/membership, radnik: /api/worker/members/{id}/membership)
@@ -79,9 +81,10 @@ class ClanarinaControllerTest {
             when(korisnikService.odrediUlogu(idNalog)).thenReturn(Optional.of(uloga));
         }
         when(clanarinaService.mojaClanarina(anyInt()))
-                .thenReturn(new ClanarinaClanaDto(DATUM, DATUM.plusMonths(1), 40.0, true, "data:image/png;base64,AA"));
+                .thenReturn(new ClanarinaClanaDto(DATUM, DATUM.plusMonths(1), 40.0, true, "data:image/png;base64,AA",
+                        2, "Plus", true));
         when(clanarinaService.clanarinaClana(anyInt()))
-                .thenReturn(new ClanarinaDto(DATUM, DATUM.plusMonths(1), 40.0, true));
+                .thenReturn(new ClanarinaDto(DATUM, DATUM.plusMonths(1), 40.0, true, null, null, false));
         when(clanarinaService.postaviClanarinu(anyInt(), any())).thenReturn(new PorukaDto("Clanarina je sacuvana."));
         when(clanarinaService.produziClanarinu(anyInt(), any()))
                 .thenReturn(new ProduzenjeClanarineOdgovor(DATUM.plusMonths(2), "Clanarina je produzena."));
@@ -119,7 +122,10 @@ class ClanarinaControllerTest {
                 .andExpect(jsonPath("$.validUntil").value("2026-11-29"))
                 .andExpect(jsonPath("$.price").value(40.0))
                 .andExpect(jsonPath("$.isActive").value(true))
-                .andExpect(jsonPath("$.qrCodeUrl").value("data:image/png;base64,AA"));
+                .andExpect(jsonPath("$.qrCodeUrl").value("data:image/png;base64,AA"))
+                .andExpect(jsonPath("$.tierId").value(2))
+                .andExpect(jsonPath("$.tierName").value("Plus"))
+                .andExpect(jsonPath("$.isStudent").value(true));
 
         verify(clanarinaService).mojaClanarina(Uloga.MEMBER.ordinal() + 1);
     }
@@ -229,5 +235,29 @@ class ClanarinaControllerTest {
         mockMvc.perform(post(RADNIK + "/extend").header(HttpHeaders.AUTHORIZATION, bearer(Uloga.WORKER))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"numMonths\":1}"))
                 .andExpect(status().isNotFound());
+    }
+
+    // ------------------------------------------------------------ radnik: tier umjesto cijene
+
+    private ResultActions postaviSa(String polja) throws Exception {
+        return mockMvc.perform(put(RADNIK).header(HttpHeaders.AUTHORIZATION, bearer(Uloga.WORKER))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"paymentDate\":\"2026-10-29\",\"validUntil\":\"2026-11-29\"" + polja + "}"));
+    }
+
+    @Test
+    void postavljanjeSaTierom() throws Exception {
+        postaviSa(",\"tierId\":2,\"isStudent\":true").andExpect(status().isOk());
+
+        verify(clanarinaService).postaviClanarinu(5,
+                new IzmjenaClanarineZahtjev(DATUM, DATUM.plusMonths(1), null, 2, true));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", ",\"isStudent\":true", ",\"tierId\":2,\"price\":40", ",\"tierId\":\"plus\""})
+    void bezTieraICijeneIliSaObaVraca400(String polja) throws Exception {
+        postaviSa(polja).andExpect(status().isBadRequest());
+
+        verify(clanarinaService, never()).postaviClanarinu(anyInt(), any());
     }
 }
