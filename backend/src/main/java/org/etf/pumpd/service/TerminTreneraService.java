@@ -24,12 +24,13 @@ public class TerminTreneraService {
 
 	
 	public TerminTreneraService(TerminRepository terminRepository, GrupaRepository grupaRepository,
-			ClanUGrupiRepository clanUGrupiRepository, ClanNaTerminuRepository prijavaRepository,
-			TrenerRepository trenerRepository, ObavjestenjeService obavjestenjeService, Clock clock) {
+			ClanUGrupiRepository clanUGrupiRepository, ClanNaTerminuRepository clanNaTerminuRepository,
+			PrijavaNaProgramRepository prijavaRepository, TrenerRepository trenerRepository, ObavjestenjeService obavjestenjeService, Clock clock) {
 		super();
 		this.terminRepository = terminRepository;
 		this.grupaRepository = grupaRepository;
 		this.clanUGrupiRepository = clanUGrupiRepository;
+		this.clanNaTerminuRepository = clanNaTerminuRepository;
 		this.prijavaRepository = prijavaRepository;
 		this.trenerRepository = trenerRepository;
 		this.obavjestenjeService = obavjestenjeService;
@@ -40,7 +41,8 @@ public class TerminTreneraService {
 	private final TerminRepository terminRepository;
 	private final GrupaRepository grupaRepository;
 	private final ClanUGrupiRepository clanUGrupiRepository;
-	private final ClanNaTerminuRepository prijavaRepository;
+	private final ClanNaTerminuRepository clanNaTerminuRepository;
+	private final PrijavaNaProgramRepository prijavaRepository;
 	private final TrenerRepository trenerRepository;
 	private final ObavjestenjeService obavjestenjeService;
 	private final Clock clock;
@@ -56,7 +58,7 @@ public class TerminTreneraService {
 		return termini.stream()
 				.map(t -> new TerminRasporedDto(t.getId(), t.getGrupa().getNaziv(), t.getVrijeme(),
 						t.getTrajanjeMinuta(), brojClanova.getOrDefault(t.getGrupa().getId(), 0L),
-						t.getGrupa().getMaxClanova()))
+						t.getGrupa().getMaxClanova(), t.getGrupa().jeProgram()))
 				.toList();
 	}
 	
@@ -83,6 +85,13 @@ public class TerminTreneraService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 					"Termin koji je poceo ili prosao ne moze se mijenjati.");
 		}
+		// pomjera se samo ovaj termin, a naziv i kapacitet su zajednički za sve termine programa
+		boolean program = termin.getGrupa().jeProgram();
+		if (program && !(zahtjev.name().trim().equals(termin.getGrupa().getNaziv())
+				&& zahtjev.maxMembers().equals(termin.getGrupa().getMaxClanova()))) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Naziv i kapacitet se mijenjaju na cijelom programu.");
+		}
 		LocalDateTime pocetak = pocetak(zahtjev);
 		provjeriDaJeUBuducnosti(pocetak);
 		provjeriPreklapanje(idTrenera, pocetak, zahtjev.durationMinutes(), termin.getId());
@@ -97,39 +106,57 @@ public class TerminTreneraService {
 
 		boolean pomjeren = !pocetak.equals(termin.getVrijeme())
 				|| !zahtjev.durationMinutes().equals(termin.getTrajanjeMinuta());
+		String stariTermin = program ? " zakazan za " + FORMAT_VREMENA.format(termin.getVrijeme()) : "";
 		grupa.izmjeni(zahtjev.name().trim(), zahtjev.maxMembers());
 		termin.izmijeni(pocetak, zahtjev.durationMinutes());
 
 		if (pomjeren) {
 			obavijesti(idTrenera, clanUGrupiRepository.idClanova(grupa.getId()),
-					"Termin \"" + grupa.getNaziv() + "\" je pomjeren na " + FORMAT_VREMENA.format(pocetak)
+					"Termin \"" + grupa.getNaziv() + "\"" + stariTermin + " je pomjeren na " + FORMAT_VREMENA.format(pocetak)
 							+ " (" + zahtjev.durationMinutes() + " min).");
 		}
 		return new PorukaDto("Termin je izmijenjen.");
 	}
 
 	
-	@Transactional
+	// Termin programa se samo otkazuje, a program i njegovi članovi ostaju. Grupa se zaključava da
+	// istovremeno prihvatanje zahtjeva ne upiše člana na termin koji se briše.
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PorukaDto obrisi(Integer idTrenera, Integer sessionId) {
 		Termin termin = ucitajSvoj(idTrenera, sessionId);
 		if (termin.jePoceo(sada())) {
 			throw new KonfliktException("Termin koji je poceo ili prosao ne moze se obrisati.");
 		}
-		Grupa grupa = termin.getGrupa();
+		Grupa grupa = grupaRepository.zakljucaj(termin.getGrupa().getId())
+				.orElseThrow(() -> new ResursNijePronadjenException("Termin ne postoji."));
+		if (grupa.jeProgram()) {
+			return otkaziTerminPrograma(idTrenera, termin, grupa);
+		}
 
-		
 		Set<Integer> primaoci = new LinkedHashSet<>(clanUGrupiRepository.idClanova(grupa.getId()));
-		primaoci.addAll(prijavaRepository.idClanova(termin.getId(), EnumSet.of(StatusPrijave.NA_CEKANJU)));
+		primaoci.addAll(prijavaRepository.idClanova(grupa.getId(), StatusPrijave.NA_CEKANJU));
 		obavijesti(idTrenera, primaoci, "Termin \"" + grupa.getNaziv() + "\" zakazan za "
 				+ FORMAT_VREMENA.format(termin.getVrijeme()) + " je otkazan.");
 
-		prijavaRepository.obrisiSveZaTermin(termin.getId());
+		clanNaTerminuRepository.obrisiSveZaTermin(termin.getId());
+		prijavaRepository.obrisiSveZaGrupu(grupa.getId());
 		clanUGrupiRepository.obrisiSveIzGrupe(grupa.getId());
 		terminRepository.delete(termin);
 		grupaRepository.delete(grupa);
 		return new PorukaDto("Termin je obrisan.");
 	}
 	
+	private PorukaDto otkaziTerminPrograma(Integer idTrenera, Termin termin, Grupa grupa) {
+		if (terminRepository.buduciTermini(grupa.getId(), sada()).size() <= 1) {
+			throw new KonfliktException("Ovo je posljednji termin programa. Umjesto termina ukinite program.");
+		}
+		obavijesti(idTrenera, clanUGrupiRepository.idClanova(grupa.getId()), "Termin \"" + grupa.getNaziv()
+				+ "\" zakazan za " + FORMAT_VREMENA.format(termin.getVrijeme()) + " je otkazan. Ostali termini programa ostaju.");
+		clanNaTerminuRepository.obrisiSveZaTermin(termin.getId());
+		terminRepository.delete(termin);
+		return new PorukaDto("Termin je otkazan.");
+	}
+
 	private Termin ucitajSvoj(Integer idTrenera, Integer sessionId) {
 		Termin termin = terminRepository.saGrupom(sessionId)
 				.orElseThrow(() -> new ResursNijePronadjenException("Termin ne postoji."));

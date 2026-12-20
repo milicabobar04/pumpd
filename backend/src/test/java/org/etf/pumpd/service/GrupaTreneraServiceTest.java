@@ -20,17 +20,17 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.etf.pumpd.dto.ClanGrupeDto;
 import org.etf.pumpd.dto.GrupaDto;
 import org.etf.pumpd.entity.Clan;
-import org.etf.pumpd.entity.ClanNaTerminu;
-import org.etf.pumpd.entity.ClanNaTerminuId;
 import org.etf.pumpd.entity.ClanUGrupi;
 import org.etf.pumpd.entity.ClanUGrupiId;
 import org.etf.pumpd.entity.Grupa;
 import org.etf.pumpd.entity.Nalog;
 import org.etf.pumpd.entity.Pracenje;
+import org.etf.pumpd.entity.PrijavaNaProgram;
 import org.etf.pumpd.entity.Termin;
 import org.etf.pumpd.entity.Trener;
 import org.etf.pumpd.enums.StatusPracenja;
@@ -42,6 +42,7 @@ import org.etf.pumpd.repository.ClanRepository;
 import org.etf.pumpd.repository.ClanUGrupiRepository;
 import org.etf.pumpd.repository.GrupaRepository;
 import org.etf.pumpd.repository.PracenjeRepository;
+import org.etf.pumpd.repository.PrijavaNaProgramRepository;
 import org.etf.pumpd.repository.TerminRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,7 +63,8 @@ class GrupaTreneraServiceTest {
     private TerminRepository terminRepository;
     private GrupaRepository grupaRepository;
     private ClanUGrupiRepository clanUGrupiRepository;
-    private ClanNaTerminuRepository prijavaRepository;
+    private ClanNaTerminuRepository clanNaTerminuRepository;
+    private PrijavaNaProgramRepository prijavaRepository;
     private ClanRepository clanRepository;
     private PracenjeRepository pracenjeRepository;
     private ObavjestenjeService obavjestenjeService;
@@ -75,17 +77,18 @@ class GrupaTreneraServiceTest {
         terminRepository = mock(TerminRepository.class);
         grupaRepository = mock(GrupaRepository.class);
         clanUGrupiRepository = mock(ClanUGrupiRepository.class);
-        prijavaRepository = mock(ClanNaTerminuRepository.class);
+        clanNaTerminuRepository = mock(ClanNaTerminuRepository.class);
+        prijavaRepository = mock(PrijavaNaProgramRepository.class);
         clanRepository = mock(ClanRepository.class);
         pracenjeRepository = mock(PracenjeRepository.class);
         obavjestenjeService = mock(ObavjestenjeService.class);
         servis = new GrupaTreneraService(terminRepository, grupaRepository, clanUGrupiRepository,
-                prijavaRepository, clanRepository, pracenjeRepository, obavjestenjeService, SAT);
+                clanNaTerminuRepository, prijavaRepository, clanRepository, pracenjeRepository, obavjestenjeService, SAT);
 
         trener = trener(TRENER);
         clan = clan(CLAN);
         when(clanRepository.pronadjiAktivnog(CLAN)).thenReturn(Optional.of(clan));
-        when(prijavaRepository.findById(any())).thenReturn(Optional.empty());
+        when(prijavaRepository.prijavaClana(anyInt(), anyInt())).thenReturn(Optional.empty());
     }
 
     private static <T> T postaviId(T entitet, int id) throws Exception {
@@ -109,7 +112,9 @@ class GrupaTreneraServiceTest {
     private Termin termin(Trener vlasnik, LocalDateTime vrijeme, int kapacitet) throws Exception {
         Grupa grupa = postaviId(new Grupa("Joga", kapacitet, vlasnik), GRUPA);
         Termin termin = postaviId(new Termin(vrijeme, 60, vlasnik, grupa), TERMIN);
-        when(terminRepository.poGrupi(GRUPA)).thenReturn(Optional.of(termin));
+        when(grupaRepository.findById(GRUPA)).thenReturn(Optional.of(grupa));
+        when(terminRepository.sljedeciTermin(GRUPA, SADA))
+                .thenReturn(vrijeme.isAfter(SADA) ? Optional.of(termin) : Optional.empty());
         when(grupaRepository.zakljucaj(GRUPA)).thenReturn(Optional.of(grupa));
         return termin;
     }
@@ -127,7 +132,7 @@ class GrupaTreneraServiceTest {
         Termin prekosutra = postaviId(new Termin(SUTRA_18H.plusDays(1), 60, trener, postaviId(new Grupa("Kasniji", 10, trener), 2)), 12);
         Termin sutra = postaviId(new Termin(SUTRA_18H, 60, trener, postaviId(new Grupa("Raniji", 8, trener), 3)), 13);
         when(terminRepository.terminiTrenera(TRENER)).thenReturn(List.of(prekosutra, sutra, prosli));
-        when(clanUGrupiRepository.brojClanovaMapa(List.of(2, 3, 1))).thenReturn(Map.of(3, 5L));
+        when(clanUGrupiRepository.brojClanovaMapa(Set.of(2, 3, 1))).thenReturn(Map.of(3, 5L));
 
         List<GrupaDto> grupe = servis.listaGrupa(TRENER);
 
@@ -154,7 +159,7 @@ class GrupaTreneraServiceTest {
 
     @Test
     void nepostojecaGrupaDaje404ITudjaDaje403() throws Exception {
-        when(terminRepository.poGrupi(99)).thenReturn(Optional.empty());
+        when(grupaRepository.findById(99)).thenReturn(Optional.empty());
         assertThrows(ResursNijePronadjenException.class, () -> servis.clanoviGrupe(TRENER, 99));
         assertThrows(ResursNijePronadjenException.class, () -> servis.dodajClana(TRENER, 99, CLAN));
 
@@ -177,20 +182,22 @@ class GrupaTreneraServiceTest {
         ArgumentCaptor<ClanUGrupi> uGrupi = ArgumentCaptor.forClass(ClanUGrupi.class);
         verify(clanUGrupiRepository).save(uGrupi.capture());
         assertEquals(new ClanUGrupiId(CLAN, GRUPA), uGrupi.getValue().getId());
-        ArgumentCaptor<ClanNaTerminu> prijava = ArgumentCaptor.forClass(ClanNaTerminu.class);
+        ArgumentCaptor<PrijavaNaProgram> prijava = ArgumentCaptor.forClass(PrijavaNaProgram.class);
         verify(prijavaRepository).save(prijava.capture());
-        assertEquals(new ClanNaTerminuId(TERMIN, CLAN), prijava.getValue().getId());
         assertEquals(StatusPrijave.PRIJAVLJEN, prijava.getValue().getStatus());
-        assertEquals(t, prijava.getValue().getTermin());
-        verify(obavjestenjeService).posalji(eq(CLAN), eq(TRENER), contains("dodao"));
+        assertEquals(t.getGrupa(), prijava.getValue().getGrupa());
+        assertEquals(clan, prijava.getValue().getClan());
+        verify(clanNaTerminuRepository).upisiNaBuduce(GRUPA, CLAN, SADA);
+        verify(obavjestenjeService).posalji(CLAN, TRENER,
+                "Trener vas je dodao u grupu \"Joga\" (30.10.2026. u 18:00).");
     }
 
     @Test
     void zahtjevKojiCekaPostajePrihvacen() throws Exception {
         Termin t = termin(trener, SUTRA_18H, 10);
         pratilac(StatusPracenja.ACCEPTED);
-        ClanNaTerminu ceka = new ClanNaTerminu(clan, t, StatusPrijave.NA_CEKANJU, DANAS.minusDays(1));
-        when(prijavaRepository.findById(new ClanNaTerminuId(TERMIN, CLAN))).thenReturn(Optional.of(ceka));
+        PrijavaNaProgram ceka = new PrijavaNaProgram(clan, t.getGrupa(), StatusPrijave.NA_CEKANJU, DANAS.minusDays(1));
+        when(prijavaRepository.prijavaClana(GRUPA, CLAN)).thenReturn(Optional.of(ceka));
 
         servis.dodajClana(TRENER, GRUPA, CLAN);
 
@@ -254,14 +261,15 @@ class GrupaTreneraServiceTest {
     void uklanjaClanaIzGrupeITerminaIObavjestavaGa() throws Exception {
         Termin t = termin(trener, SUTRA_18H, 10);
         ClanUGrupi uGrupi = new ClanUGrupi(clan, t.getGrupa(), DANAS);
-        ClanNaTerminu prijava = new ClanNaTerminu(clan, t, StatusPrijave.PRIJAVLJEN, DANAS);
+        PrijavaNaProgram prijava = new PrijavaNaProgram(clan, t.getGrupa(), StatusPrijave.PRIJAVLJEN, DANAS);
         when(clanUGrupiRepository.findById(new ClanUGrupiId(CLAN, GRUPA))).thenReturn(Optional.of(uGrupi));
-        when(prijavaRepository.findById(new ClanNaTerminuId(TERMIN, CLAN))).thenReturn(Optional.of(prijava));
+        when(prijavaRepository.prijavaClana(GRUPA, CLAN)).thenReturn(Optional.of(prijava));
 
         servis.ukloniClana(TRENER, GRUPA, CLAN);
 
         verify(clanUGrupiRepository).delete(uGrupi);
         verify(prijavaRepository).delete(prijava);
+        verify(clanNaTerminuRepository).obrisiBuduce(GRUPA, CLAN, SADA);
         verify(obavjestenjeService).posalji(eq(CLAN), eq(TRENER), contains("uklonio"));
     }
 

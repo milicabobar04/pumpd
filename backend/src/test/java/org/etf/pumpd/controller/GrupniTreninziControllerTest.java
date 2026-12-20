@@ -103,7 +103,7 @@ class GrupniTreninziControllerTest {
     }
 
     private static TerminGrupnogTreningaDto termin(StatusPrijaveClana status) {
-        return new TerminGrupnogTreningaDto(12, 7, "Pilates", 3, "Marko Markovic", POCETAK, 60, 4, 10, status);
+        return new TerminGrupnogTreningaDto(12, 7, "Pilates", 3, "Marko Markovic", POCETAK, 60, 4, 10, false, status);
     }
 
     // ------------------------------------------------------------ pristup

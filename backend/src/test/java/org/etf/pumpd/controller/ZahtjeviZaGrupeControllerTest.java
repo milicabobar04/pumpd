@@ -107,7 +107,7 @@ class ZahtjeviZaGrupeControllerTest {
     @Test
     void pregledZahtjeva() throws Exception {
         when(zahtjeviService.zahtjevi(idNaloga(Uloga.TRAINER), null)).thenReturn(List.of(new ZahtjevZaGrupniTreningDto(
-                900, 40, "Mila Milic", 12, "Joga", LocalDateTime.of(2026, 12, 1, 18, 0), 3, 10, LocalDate.of(2026, 11, 25))));
+                900, 40, "Mila Milic", 12, "Joga", LocalDateTime.of(2026, 12, 1, 18, 0), 3, 10, false, LocalDate.of(2026, 11, 25))));
 
         mockMvc.perform(get(RUTA).header(HttpHeaders.AUTHORIZATION, "Bearer token-TRAINER"))
                 .andExpect(status().isOk())

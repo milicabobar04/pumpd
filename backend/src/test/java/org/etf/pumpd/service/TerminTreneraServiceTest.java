@@ -17,7 +17,6 @@ import static org.mockito.Mockito.when;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,6 +34,7 @@ import org.etf.pumpd.exception.ResursNijePronadjenException;
 import org.etf.pumpd.repository.ClanNaTerminuRepository;
 import org.etf.pumpd.repository.ClanUGrupiRepository;
 import org.etf.pumpd.repository.GrupaRepository;
+import org.etf.pumpd.repository.PrijavaNaProgramRepository;
 import org.etf.pumpd.repository.TerminRepository;
 import org.etf.pumpd.repository.TrenerRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +52,8 @@ class TerminTreneraServiceTest {
     private TerminRepository terminRepository;
     private GrupaRepository grupaRepository;
     private ClanUGrupiRepository clanUGrupiRepository;
-    private ClanNaTerminuRepository prijavaRepository;
+    private ClanNaTerminuRepository clanNaTerminuRepository;
+    private PrijavaNaProgramRepository prijavaRepository;
     private TrenerRepository trenerRepository;
     private ObavjestenjeService obavjestenjeService;
     private TerminTreneraService servis;
@@ -63,11 +64,12 @@ class TerminTreneraServiceTest {
         terminRepository = mock(TerminRepository.class);
         grupaRepository = mock(GrupaRepository.class);
         clanUGrupiRepository = mock(ClanUGrupiRepository.class);
-        prijavaRepository = mock(ClanNaTerminuRepository.class);
+        clanNaTerminuRepository = mock(ClanNaTerminuRepository.class);
+        prijavaRepository = mock(PrijavaNaProgramRepository.class);
         trenerRepository = mock(TrenerRepository.class);
         obavjestenjeService = mock(ObavjestenjeService.class);
         servis = new TerminTreneraService(terminRepository, grupaRepository, clanUGrupiRepository,
-                prijavaRepository, trenerRepository, obavjestenjeService, SAT);
+                clanNaTerminuRepository, prijavaRepository, trenerRepository, obavjestenjeService, SAT);
 
         trener = trener(TRENER);
         when(trenerRepository.getReferenceById(TRENER)).thenReturn(trener);
@@ -234,14 +236,15 @@ class TerminTreneraServiceTest {
     void brisanjeObavjestavaClanoveIOneKojiCekajuPaBriseSve() throws Exception {
         Termin t = termin(trener, SUTRA_18H, 60, 10);
         when(clanUGrupiRepository.idClanova(50)).thenReturn(List.of(6, 7));
-        when(prijavaRepository.idClanova(70, EnumSet.of(StatusPrijave.NA_CEKANJU))).thenReturn(List.of(8, 7));
+        when(prijavaRepository.idClanova(50, StatusPrijave.NA_CEKANJU)).thenReturn(List.of(8, 7));
 
         servis.obrisi(TRENER, 70);
 
         for (int idClana : List.of(6, 7, 8)) {
             verify(obavjestenjeService).posalji(eq(idClana), eq(TRENER), contains("otkazan"));
         }
-        verify(prijavaRepository).obrisiSveZaTermin(70);
+        verify(clanNaTerminuRepository).obrisiSveZaTermin(70);
+        verify(prijavaRepository).obrisiSveZaGrupu(50);
         verify(clanUGrupiRepository).obrisiSveIzGrupe(50);
         verify(terminRepository).delete(t);
         verify(grupaRepository).delete(t.getGrupa());

@@ -124,6 +124,7 @@ class PristupPoUlogamaIntegracioniTest {
             r("GET", "/api/group-trainings", Set.of(M, W)),
             r("POST", "/api/group-trainings/999999/enrollment", Set.of(M)),
             r("DELETE", "/api/group-trainings/999999/enrollment", Set.of(M)),
+            r("GET", "/api/programs", Set.of(M, W, T)),
             // 10. trener
             r("GET", "/api/trainer/reviews", Set.of(T)),
             r("GET", "/api/trainer/follow-requests", Set.of(T)),
@@ -133,6 +134,9 @@ class PristupPoUlogamaIntegracioniTest {
             r("POST", "/api/trainer/group-trainings", Set.of(T)),
             r("PUT", "/api/trainer/group-trainings/999999", Set.of(T)),
             r("DELETE", "/api/trainer/group-trainings/999999", Set.of(T)),
+            r("POST", "/api/trainer/programs", Set.of(T)),
+            r("PUT", "/api/trainer/programs/999999", Set.of(T)),
+            r("DELETE", "/api/trainer/programs/999999", Set.of(T)),
             r("GET", "/api/trainer/groups", Set.of(T)),
             r("GET", "/api/trainer/groups/999999/members", Set.of(T)),
             r("POST", "/api/trainer/groups/999999/members", Set.of(T)),
@@ -221,7 +225,7 @@ class PristupPoUlogamaIntegracioniTest {
                 .map(r -> r.kljuc().replace("/api/images/{}.jpg", "/api/images/{}"))
                 .collect(Collectors.toCollection(TreeSet::new));
 
-        assertEquals(71, uOpenApi.size(), "broj ruta u openapi.yaml");
+        assertEquals(75, uOpenApi.size(), "broj ruta u openapi.yaml");
         assertEquals(uOpenApi, uTabeli);
         assertEquals(PRISTUP.size(), uTabeli.size(), "ruta je u tabeli dvaput");
     }

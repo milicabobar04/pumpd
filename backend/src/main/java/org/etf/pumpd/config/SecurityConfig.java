@@ -67,6 +67,7 @@ public class SecurityConfig {
 				// obrada zahtjeva (10.12, 10.13) je pod /api/trainer/** (TRAINER)
 				.requestMatchers(HttpMethod.GET, "/api/group-trainings").hasAnyRole("MEMBER", "WORKER")
 				.requestMatchers("/api/group-trainings/*/enrollment").hasRole("MEMBER")
+				.requestMatchers(HttpMethod.GET, "/api/programs").hasAnyRole("MEMBER", "WORKER", "TRAINER")
 				// 2.4: ostale /api/users/... rute (profil, lozinka) važe za sve uloge
 				.requestMatchers(HttpMethod.GET, "/api/users/training-history").hasRole("MEMBER")
 				.anyRequest().authenticated());

@@ -161,14 +161,36 @@ class GrupniTreninziIntegracioniTest {
         return kljuc.getKey().intValue();
     }
 
-    /** Prijava člana na termin sa datim statusom (9.2 još ne postoji). */
+    /** Prijava člana na grupu termina sa datim statusom, mimo ruta (i za termine koji su prošli). */
     private void prijavaUBazi(NoviTermin termin, Korisnik clan, String status) {
-        jdbc.update("INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status, datumZahtjeva) "
-                + "VALUES (?, ?, ?, CURDATE())", termin.sessionId(), clan.id(), status);
+        jdbc.update("INSERT INTO prijava_na_program (grupa_idgrupa, clan_nalog_idnalog, status, datumZahtjeva) "
+                + "VALUES (?, ?, ?, CURDATE())", termin.groupId(), clan.id(), status);
         if (status.equals("prijavljen")) {
             jdbc.update("INSERT INTO clan_u_grupi (clan_nalog_idnalog, grupa_idgrupa, datumPristupanja) "
                     + "VALUES (?, ?, CURDATE())", clan.id(), termin.groupId());
+            jdbc.update("INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status) "
+                    + "SELECT idtermin, ?, 'prijavljen' FROM termin WHERE grupa_idgrupa = ?", clan.id(), termin.groupId());
         }
+    }
+
+    /** Program trenera (grupa sa periodom) sa terminima od 60 minuta u datim trenucima, i prošlim. */
+    private List<NoviTermin> program(String naziv, int kapacitet, LocalDateTime... poceci) {
+        int idGrupe = umetni("INSERT INTO grupa (naziv, maxClanova, trener_nalog_idnalog, datumPocetka, datumKraja) "
+                        + "VALUES (?, ?, ?, ?, ?)", naziv, kapacitet, trener.id(),
+                Date.valueOf(poceci[0].toLocalDate()), Date.valueOf(poceci[poceci.length - 1].toLocalDate()));
+        List<NoviTermin> termini = new ArrayList<>();
+        for (LocalDateTime pocetak : poceci) {
+            termini.add(new NoviTermin(umetni("INSERT INTO termin (Vrijeme, Trajanje, trener_nalog_idnalog, grupa_idgrupa) "
+                    + "VALUES (?, 60, ?, ?)", Timestamp.valueOf(pocetak), trener.id(), idGrupe), idGrupe));
+        }
+        return termini;
+    }
+
+    /** Termini grupe na kojima član učestvuje (clan_na_terminu). */
+    private List<Integer> naTerminima(NoviTermin termin, Korisnik clan) {
+        return jdbc.queryForList("SELECT t.idtermin FROM clan_na_terminu ct JOIN termin t ON t.idtermin = ct.termin_idtermin "
+                + "WHERE t.grupa_idgrupa = ? AND ct.clan_nalog_idnalog = ? ORDER BY t.Vrijeme", Integer.class,
+                termin.groupId(), clan.id());
     }
 
     private ResultActions posalji(NoviTermin termin, Korisnik clan) throws Exception {
@@ -180,8 +202,8 @@ class GrupniTreninziIntegracioniTest {
     }
 
     private List<Map<String, Object>> redovi(NoviTermin termin, Korisnik clan) {
-        return jdbc.queryForList("SELECT idzahtjev, status, datumZahtjeva FROM clan_na_terminu "
-                + "WHERE termin_idtermin = ? AND clan_nalog_idnalog = ?", termin.sessionId(), clan.id());
+        return jdbc.queryForList("SELECT idprijava, status, datumZahtjeva FROM prijava_na_program "
+                + "WHERE grupa_idgrupa = ? AND clan_nalog_idnalog = ?", termin.groupId(), clan.id());
     }
 
     private int uGrupi(NoviTermin termin, Korisnik clan) {
@@ -246,14 +268,13 @@ class GrupniTreninziIntegracioniTest {
         NoviTermin prvi = noviTermin(trener, "Prvi", dan.atTime(8, 0), 10);
         NoviTermin drugi = noviTermin(trener, "Drugi", dan.atTime(10, 0), 10);
         NoviTermin treci = noviTermin(trener, "Treci", dan.atTime(12, 0), 10);
-        NoviTermin cetvrti = noviTermin(trener, "Cetvrti", dan.atTime(14, 0), 10);
+        noviTermin(trener, "Cetvrti", dan.atTime(14, 0), 10);
         NoviTermin peti = noviTermin(trener, "Peti", dan.atTime(16, 0), 10);
         Korisnik clan = noviClan("Status");
         Korisnik drugiClan = noviClan("Drugi");
         prijavaUBazi(prvi, clan, "na_cekanju");
         prijavaUBazi(drugi, clan, "prijavljen");
         prijavaUBazi(treci, clan, "odbijen");
-        prijavaUBazi(cetvrti, clan, "otkazao");
         jdbc.update("UPDATE clan_na_terminu SET status = 'prisutan' WHERE termin_idtermin = ? AND clan_nalog_idnalog = ?",
                 drugi.sessionId(), clan.id());
         prijavaUBazi(peti, drugiClan, "prijavljen");
@@ -263,7 +284,7 @@ class GrupniTreninziIntegracioniTest {
                 .andExpect(jsonPath("$[0].enrollmentStatus").value("PENDING"))
                 .andExpect(jsonPath("$[1].enrollmentStatus").value("ACCEPTED"))
                 .andExpect(jsonPath("$[2].enrollmentStatus").value("REJECTED"))
-                .andExpect(jsonPath("$[3].enrollmentStatus").value("NONE"))   // otkazao = može ponovo
+                .andExpect(jsonPath("$[3].enrollmentStatus").value("NONE"))   // bez prijave
                 .andExpect(jsonPath("$[4].enrollmentStatus").value("NONE"))   // prijava drugog člana
                 .andExpect(jsonPath("$[4].enrolledCount").value(1));
         pregled(drugiClan.token(), "?trainerId=" + trener.id())
@@ -364,8 +385,8 @@ class GrupniTreninziIntegracioniTest {
 
         List<Map<String, Object>> red = redovi(termin, clan);
         assertEquals(1, red.size());
-        // requestId dodjeljuje baza (AUTO_INCREMENT van primarnog ključa) i mora stići u odgovor
-        assertEquals(((Number) red.get(0).get("idzahtjev")).intValue(), (int) JsonPath.read(odgovor, "$.requestId"));
+        // requestId dodjeljuje baza (AUTO_INCREMENT) i mora stići u odgovor
+        assertEquals(((Number) red.get(0).get("idprijava")).intValue(), (int) JsonPath.read(odgovor, "$.requestId"));
         assertEquals("na_cekanju", red.get(0).get("status"));
         assertEquals(Date.valueOf(LocalDate.now()), red.get(0).get("datumZahtjeva"));
         assertEquals(0, uGrupi(termin, clan), "zahtjev na čekanju ne upisuje člana u grupu");
@@ -383,8 +404,8 @@ class GrupniTreninziIntegracioniTest {
         NoviTermin termin = noviTermin(trener, "Ponovo", LocalDate.now().plusDays(2).atTime(19, 0), 5);
         Korisnik clan = noviClan("Odbijeni");
         int prvi = JsonPath.read(posalji(termin, clan).andReturn().getResponse().getContentAsString(), "$.requestId");
-        jdbc.update("UPDATE clan_na_terminu SET status = 'odbijen', datumZahtjeva = CURDATE() - INTERVAL 3 DAY "
-                + "WHERE idzahtjev = ?", prvi);
+        jdbc.update("UPDATE prijava_na_program SET status = 'odbijen', datumZahtjeva = CURDATE() - INTERVAL 3 DAY "
+                + "WHERE idprijava = ?", prvi);
         pregled(clan.token(), "?trainerId=" + trener.id()).andExpect(jsonPath("$[0].enrollmentStatus").value("REJECTED"));
 
         posalji(termin, clan).andExpect(status().isCreated()).andExpect(jsonPath("$.requestId").value(prvi));
@@ -538,7 +559,7 @@ class GrupniTreninziIntegracioniTest {
         int zaKasniji = zahtjevZa(kasniji, ana);
         int boraRaniji = zahtjevZa(raniji, bora);
         int anaRaniji = zahtjevZa(raniji, ana);
-        jdbc.update("UPDATE clan_na_terminu SET datumZahtjeva = CURDATE() - INTERVAL 2 DAY WHERE idzahtjev = ?", anaRaniji);
+        jdbc.update("UPDATE prijava_na_program SET datumZahtjeva = CURDATE() - INTERVAL 2 DAY WHERE idprijava = ?", anaRaniji);
         prijavaUBazi(raniji, noviClan("Vec"), "prijavljen");
         prijavaUBazi(raniji, noviClan("Odbijen"), "odbijen");                       // nije na čekanju
         NoviTermin prosli = terminUBazi("Prosli", LocalDate.now().minusDays(1).atTime(9, 0));
@@ -636,7 +657,7 @@ class GrupniTreninziIntegracioniTest {
         NoviTermin prosli = terminUBazi("Prosli", LocalDate.now().minusDays(1).atTime(9, 0));
         Korisnik clan = noviClan("Kasno");
         prijavaUBazi(prosli, clan, "na_cekanju");
-        int idZahtjeva = ((Number) redovi(prosli, clan).get(0).get("idzahtjev")).intValue();
+        int idZahtjeva = ((Number) redovi(prosli, clan).get(0).get("idprijava")).intValue();
         obradi(trener, idZahtjeva, "ACCEPTED").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Termin je vec poceo."));
 
@@ -724,6 +745,69 @@ class GrupniTreninziIntegracioniTest {
                     .andExpect(status().isForbidden());
         }
         assertEquals("na_cekanju", redovi(termin, clan).get(0).get("status"));
+    }
+
+    // ------------------------------------------------------------ program sa više termina
+
+    @Test
+    void jednaPrijavaVaziZaCijeliProgram() throws Exception {
+        LocalDateTime sutra = LocalDate.now().plusDays(1).atTime(18, 0);
+        List<NoviTermin> joga = program("Joga", 5, sutra.minusDays(7), sutra, sutra.plusDays(7), sutra.plusDays(14));
+        Korisnik clan = noviClan("Programska");
+        String mojTrener = "?trainerId=" + trener.id();
+
+        int idZahtjeva = zahtjevZa(joga.get(2), clan);   // dugme na bilo kojem terminu
+        posalji(joga.get(1), clan).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Zahtjev je vec poslat."));
+        pregled(clan.token(), mojTrener).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[*].enrollmentStatus", everyItem(is("PENDING"))));
+        assertEquals(List.of("Programska Test je poslao zahtjev za prijavu na program \"Joga\"."), obavjestenja(trener.id()));
+
+        // treneru jedan zahtjev, uz prvi sljedeći termin; filter radi po bilo kojem terminu programa
+        for (String upit : List.of("", "?sessionId=" + joga.get(3).sessionId())) {
+            zahtjeviTrenera(trener, upit).andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].requestId").value(idZahtjeva))
+                    .andExpect(jsonPath("$[0].sessionId").value(joga.get(1).sessionId()));
+        }
+        obradi(trener, idZahtjeva, "ACCEPTED").andExpect(status().isOk());
+
+        // priključila se kasnije: samo budući termini, a prošli termin joj ne ulazi u istoriju
+        assertEquals(joga.subList(1, 4).stream().map(NoviTermin::sessionId).toList(), naTerminima(joga.get(0), clan));
+        pregled(clan.token(), mojTrener).andExpect(jsonPath("$[*].enrollmentStatus", everyItem(is("ACCEPTED"))))
+                .andExpect(jsonPath("$[*].enrolledCount", everyItem(is(1))));
+        istorija(clan).andExpect(jsonPath("$.length()").value(0));
+        assertEquals(List.of("Trener je prihvatio vas zahtjev za prijavu na program \"Joga\"."), obavjestenja(clan.id()));
+    }
+
+    @Test
+    void odjavaSaProgramaCuvaProsleTermineUIstoriji() throws Exception {
+        LocalDateTime sutra = LocalDate.now().plusDays(1).atTime(18, 0);
+        List<NoviTermin> pilates = program("Pilates", 1, sutra.minusDays(7), sutra, sutra.plusDays(7));
+        NoviTermin prosli = pilates.get(0);
+        Korisnik clan = noviClan("Odlazi");
+        prijavaUBazi(prosli, clan, "prijavljen");
+        Korisnik druga = noviClan("Ceka");
+        posalji(pilates.get(1), druga).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Program je popunjen."));
+
+        // i preko termina koji je prošao, jer program još traje
+        odjavi(prosli, clan).andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Odjavljeni ste sa programa."));
+
+        assertEquals(List.of(prosli.sessionId()), naTerminima(prosli, clan));
+        assertEquals(0, uGrupi(prosli, clan));
+        istorija(clan).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].trainingId").value(prosli.sessionId()));
+        posalji(pilates.get(1), druga).andExpect(status().isCreated());   // mjesto je slobodno
+
+        // ponovna prijava: prošli termin se ne duplira
+        prijavaPonovo(pilates, clan, druga);
+    }
+
+    private void prijavaPonovo(List<NoviTermin> termini, Korisnik clan, Korisnik druga) throws Exception {
+        odjavi(termini.get(1), druga).andExpect(status().isOk());
+        obradi(trener, zahtjevZa(termini.get(2), clan), "ACCEPTED").andExpect(status().isOk());
+        assertEquals(termini.stream().map(NoviTermin::sessionId).toList(), naTerminima(termini.get(0), clan));
     }
 
     // ------------------------------------------------------------ 2.4
@@ -865,7 +949,6 @@ class GrupniTreninziIntegracioniTest {
         Map<String, String> statusi = new LinkedHashMap<>();
         statusi.put("Odbijena", "odbijen");
         statusi.put("Ceka", "na_cekanju");
-        statusi.put("Otkazala", "otkazao");
         statusi.put("Bez prijave", null);
         for (Map.Entry<String, String> slucaj : statusi.entrySet()) {
             Korisnik clan = noviClan(slucaj.getKey());

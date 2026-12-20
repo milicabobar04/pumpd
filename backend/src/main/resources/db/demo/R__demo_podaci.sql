@@ -199,13 +199,68 @@ SELECT u.clan_id, g.idgrupa, LEAST(u.datum, CURDATE())
 FROM demo_upis u JOIN grupa g ON g.opis = u.kljuc
 WHERE u.status IN ('prisutan', 'prijavljen')
   AND NOT EXISTS (SELECT 1 FROM clan_u_grupi x WHERE x.clan_nalog_idnalog = u.clan_id AND x.grupa_idgrupa = g.idgrupa);
-INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status, datumZahtjeva)
-SELECT t.idtermin, u.clan_id, u.status, LEAST(u.datum, CURDATE())
+INSERT INTO prijava_na_program (grupa_idgrupa, clan_nalog_idnalog, status, datumZahtjeva)
+SELECT g.idgrupa, u.clan_id, IF(u.status = 'prisutan', 'prijavljen', u.status), LEAST(u.datum, CURDATE())
+FROM demo_upis u JOIN grupa g ON g.opis = u.kljuc
+WHERE NOT EXISTS (SELECT 1 FROM prijava_na_program x WHERE x.grupa_idgrupa = g.idgrupa AND x.clan_nalog_idnalog = u.clan_id);
+INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status)
+SELECT t.idtermin, u.clan_id, u.status
 FROM demo_upis u JOIN grupa g ON g.opis = u.kljuc JOIN termin t ON t.grupa_idgrupa = g.idgrupa
-WHERE NOT EXISTS (SELECT 1 FROM clan_na_terminu x WHERE x.termin_idtermin = t.idtermin AND x.clan_nalog_idnalog = u.clan_id);
+WHERE u.status IN ('prisutan', 'prijavljen')
+  AND NOT EXISTS (SELECT 1 FROM clan_na_terminu x WHERE x.termin_idtermin = t.idtermin AND x.clan_nalog_idnalog = u.clan_id);
 
 -- privremena oznaka se zamjenjuje pravim opisom
 UPDATE grupa g JOIN demo_termin d ON g.opis = d.kljuc SET g.opis = d.opis;
+
+-- ---------------------------------------------------------------------
+-- Programi sa fiksnim sedmičnim terminima: počeli prije dvije sedmice, traju još osam.
+-- Prijavljena su tri člana (na sve termine), a jedan čeka odobrenje. Ponovno izvršavanje
+-- preskače program koji trener već ima, kao i termin koji bi se preklopio sa nekim njegovim.
+-- ---------------------------------------------------------------------
+DROP TEMPORARY TABLE IF EXISTS demo_program;
+CREATE TEMPORARY TABLE demo_program (
+    trener_br INT, naziv VARCHAR(45), opis VARCHAR(500), kapacitet INT,
+    dan1 INT, dan2 INT, pocetak TIME, trajanje INT, grupa_id INT NULL
+);
+INSERT INTO demo_program (trener_br, naziv, opis, kapacitet, dan1, dan2, pocetak, trajanje) VALUES
+    (2, 'Joga program',    'Joga dva puta sedmično, za sve nivoe.',       12, 1, 3, '12:30', 60),
+    (4, 'Pilates program', 'Pilates dva puta sedmično, jačanje trupa.',    8, 2, 4, '12:30', 50);
+DELETE p FROM demo_program p JOIN demo_trener t ON t.br = p.trener_br
+JOIN grupa g ON g.trener_nalog_idnalog = t.id AND g.naziv = p.naziv AND g.datumPocetka IS NOT NULL;
+
+INSERT INTO grupa (naziv, opis, maxClanova, trener_nalog_idnalog, datumPocetka, datumKraja)
+SELECT p.naziv, p.opis, p.kapacitet, t.id, CURDATE() - INTERVAL 14 DAY, CURDATE() + INTERVAL 56 DAY
+FROM demo_program p JOIN demo_trener t ON t.br = p.trener_br;
+UPDATE demo_program p JOIN demo_trener t ON t.br = p.trener_br
+JOIN grupa g ON g.trener_nalog_idnalog = t.id AND g.naziv = p.naziv AND g.datumPocetka IS NOT NULL
+SET p.grupa_id = g.idgrupa;
+
+INSERT INTO raspored_programa (grupa_idgrupa, dan, pocetak, trajanje)
+SELECT p.grupa_id, IF(k.n = 1, p.dan1, p.dan2), p.pocetak, p.trajanje
+FROM demo_program p CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2) k;
+INSERT INTO termin (Vrijeme, Trajanje, sala, trener_nalog_idnalog, grupa_idgrupa)
+SELECT x.vrijeme, p.trajanje, NULL, t.id, p.grupa_id
+FROM demo_program p JOIN demo_trener t ON t.br = p.trener_br
+JOIN (WITH RECURSIVE dani(n) AS (SELECT -14 UNION ALL SELECT n + 1 FROM dani WHERE n < 56) SELECT n FROM dani) d
+JOIN LATERAL (SELECT TIMESTAMP(CURDATE() + INTERVAL d.n DAY, p.pocetak) AS vrijeme) x
+WHERE WEEKDAY(x.vrijeme) + 1 IN (p.dan1, p.dan2)
+  AND NOT EXISTS (SELECT 1 FROM termin z WHERE z.trener_nalog_idnalog = t.id
+                  AND x.vrijeme < z.Vrijeme + INTERVAL z.Trajanje MINUTE
+                  AND x.vrijeme + INTERVAL p.trajanje MINUTE > z.Vrijeme)
+ORDER BY x.vrijeme;
+
+INSERT INTO prijava_na_program (grupa_idgrupa, clan_nalog_idnalog, status, datumZahtjeva)
+SELECT p.grupa_id, c.id, IF(c.br = p.trener_br + 3, 'na_cekanju', 'prijavljen'),
+       IF(c.br = p.trener_br + 3, CURDATE(), CURDATE() - INTERVAL 16 DAY)
+FROM demo_program p JOIN demo_clan c ON c.br BETWEEN p.trener_br AND p.trener_br + 3;
+INSERT INTO clan_u_grupi (clan_nalog_idnalog, grupa_idgrupa, datumPristupanja)
+SELECT x.clan_nalog_idnalog, x.grupa_idgrupa, CURDATE() - INTERVAL 15 DAY
+FROM prijava_na_program x JOIN demo_program p ON p.grupa_id = x.grupa_idgrupa
+WHERE x.status = 'prijavljen';
+INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status)
+SELECT t.idtermin, cg.clan_nalog_idnalog, IF(t.Vrijeme < NOW(), 'prisutan', 'prijavljen')
+FROM demo_program p JOIN termin t ON t.grupa_idgrupa = p.grupa_id
+JOIN clan_u_grupi cg ON cg.grupa_idgrupa = p.grupa_id;
 
 -- ---------------------------------------------------------------------
 -- Dolasci: posljednjih 30 dana (članovi sa članarinom), a troje je trenutno u teretani

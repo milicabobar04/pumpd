@@ -101,15 +101,17 @@ class TerminTreneraIntegracioniTest {
         return jdbc.queryForObject("SELECT grupa_idgrupa FROM termin WHERE idtermin = ?", Integer.class, idTermina);
     }
 
-    /** Član u grupi termina kao prihvaćen (oba reda, kao što to rade 10.10 i 10.13). */
+    /** Prijava člana na grupu termina; prihvaćen član ima sva tri reda, kao što to rade 10.10 i 10.13. */
     private void dodajClana(int idTermina, String email, String status) {
         int idClana = idNaloga(email);
+        jdbc.update("INSERT INTO prijava_na_program (grupa_idgrupa, clan_nalog_idnalog, status, datumZahtjeva) VALUES (?, ?, ?, CURDATE())",
+                idGrupe(idTermina), idClana, status);
         if (!status.equals("na_cekanju")) {
             jdbc.update("INSERT INTO clan_u_grupi (clan_nalog_idnalog, grupa_idgrupa, datumPristupanja) VALUES (?, ?, CURDATE())",
                     idClana, idGrupe(idTermina));
+            jdbc.update("INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status) VALUES (?, ?, ?)",
+                    idTermina, idClana, status);
         }
-        jdbc.update("INSERT INTO clan_na_terminu (termin_idtermin, clan_nalog_idnalog, status, datumZahtjeva) VALUES (?, ?, ?, CURDATE())",
-                idTermina, idClana, status);
     }
 
     private int obavjestenja(String email, String dioTeksta) {
@@ -185,6 +187,7 @@ class TerminTreneraIntegracioniTest {
         assertEquals(0, brojRedova("termin", "idtermin = ?", idTermina));
         assertEquals(0, brojRedova("grupa", "idgrupa = ?", idGrupe));
         assertEquals(0, brojRedova("clan_u_grupi", "grupa_idgrupa = ?", idGrupe));
+        assertEquals(0, brojRedova("prijava_na_program", "grupa_idgrupa = ?", idGrupe));
         assertEquals(0, brojRedova("clan_na_terminu", "termin_idtermin = ?", idTermina));
         zahtjev(delete(TERMINI + "/" + idTermina), trener2, null).andExpect(status().isNotFound());
     }

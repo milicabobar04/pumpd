@@ -1310,7 +1310,9 @@ paths:
         mjesto), maxMembers kapacitet. enrollmentStatus postoji samo za MEMBER i pokazuje stanje
         prijavljenog člana: NONE (nema zahtjeva, ili se odjavio), PENDING (zahtjev čeka trenera),
         ACCEPTED (prijavljen), REJECTED (trener je odbio; član može poslati novi zahtjev).
-        Za WORKER polje enrollmentStatus izostaje. Bez paginacije.
+        Za WORKER polje enrollmentStatus izostaje. Bez paginacije. isProgram = true: termin pripada
+        programu sa fiksnim sedmičnim terminima (/programs), pa svi termini tog programa (isti groupId)
+        imaju isti enrollmentStatus i enrolledCount.
       tags: [ Grupni treninzi ]
       parameters:
         - name: date
@@ -1345,6 +1347,7 @@ paths:
                     durationMinutes: { type: integer, example: 60 }
                     enrolledCount: { type: integer, example: 4 }
                     maxMembers: { type: integer, example: 10 }
+                    isProgram: { type: boolean, example: false }
                     enrollmentStatus:
                       type: string
                       enum: [NONE, PENDING, ACCEPTED, REJECTED]
@@ -1362,11 +1365,13 @@ paths:
 
   /group-trainings/{sessionId}/enrollment:
     post:
-      summary: Slanje zahtjeva za prijavu na termin (SU-19) 
+      summary: Slanje zahtjeva za prijavu na trening ili cijeli program (SU-19) 
       description: >
-        Samo MEMBER. Tijelo zahtjeva je prazno. Kreira zahtjev na čekanju (PENDING) koji trener vidi u
-        10.12, a trener dobija obavještenje. Praćenje trenera nije uslov. Ako je raniji zahtjev odbijen
-        (ili se član odjavio), isti zahtjev se vraća na čekanje sa istim requestId i današnjim datumom.
+        Samo MEMBER. Tijelo zahtjeva je prazno. Ako termin pripada programu, zahtjev važi za cijeli
+        program (na pojedinačan termin programa se ne može prijaviti) i može se poslati sa bilo kojeg
+        njegovog termina dok program ima termina koji nisu počeli. Kreira zahtjev na čekanju (PENDING) koji trener vidi u
+        10.12, a trener dobija obavještenje. Praćenje trenera nije uslov. Ako je raniji zahtjev odbijen,
+        isti zahtjev se vraća na čekanje sa istim requestId i današnjim datumom.
         Zahtjev na čekanju ne zauzima mjesto; kapacitet se ponovo provjerava kad trener prihvata (10.13).
       tags: [ Grupni treninzi ]
       parameters:
@@ -1387,7 +1392,7 @@ paths:
                   status: { type: string, enum: [PENDING] }
                   message: { type: string, example: Zahtjev za prijavu je poslat. }
         '400':
-          description: '"Termin je vec poceo." (prijava na termin koji je počeo ili prošao), ili sessionId nije broj'
+          description: '"Termin je vec poceo." (trening, odnosno svi termini programa, počeli su ili prošli), ili sessionId nije broj'
           content:
             application/json:
               schema:
@@ -1403,18 +1408,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: '"Termin je popunjen." (svi kapaciteti zauzeti prihvaćenim članovima), "Zahtjev je vec poslat." ili "Vec ste prijavljeni na termin."'
+          description: '"Termin je popunjen." ili "Program je popunjen." (sva mjesta zauzeli su prihvaćeni članovi), "Zahtjev je vec poslat.", "Vec ste prijavljeni na termin." ili "Vec ste prijavljeni na program."'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
     delete:
-      summary: Odjava sa termina (SU-20) 
+      summary: Odjava sa treninga ili cijelog programa (SU-20) 
       description: >
         Samo MEMBER. Zahtjev na čekanju se povlači ("Zahtjev za prijavu je povucen."). Prihvaćen član
         se odjavljuje sa termina i uklanja iz grupe ("Odjavljeni ste sa termina."), a trener dobija
         obavještenje; mjesto se oslobađa. Odjava sa termina koji je počeo nije moguća. Termin obrisanog
-        trenera ne smeta odjavi.
+        trenera ne smeta odjavi. Ako termin pripada programu, odjava važi za cijeli program ("Odjavljeni
+        ste sa programa."): član gubi sve buduće termine, a prošli ostaju u istoriji treninga.
       tags: [ Grupni treninzi ]
       parameters:
         - name: sessionId
@@ -1447,6 +1453,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /programs:
+    get:
+      summary: Pregled programa sa fiksnim sedmičnim terminima
+      description: >
+        MEMBER, WORKER i TRAINER. Programi aktivnih trenera koji imaju bar jedan termin koji nije počeo,
+        prvo onaj sa najbližim terminom. Sedmični termini su u schedule, a konkretni termini se vide u
+        /group-trainings (groupId = programId). Član se prijavljuje i odjavljuje samo za cijeli program:
+        /group-trainings/{sessionId}/enrollment sa sessionId = nextSessionId. enrollmentStatus postoji
+        samo za MEMBER i ima isto značenje kao u /group-trainings.
+      tags: [ Grupni treninzi ]
+      parameters:
+        - name: trainerId
+          in: query
+          required: false
+          description: Samo programi tog trenera
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Lista programa (prazan niz ako ih nema)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    programId: { type: integer, example: 7 }
+                    name: { type: string, example: Joga }
+                    trainerId: { type: integer, example: 3 }
+                    trainerName: { type: string, example: Marko Markovic }
+                    startDate: { type: string, format: date, example: '2026-12-01' }
+                    endDate: { type: string, format: date, example: '2027-02-28' }
+                    schedule:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          dayOfWeek: { type: string, enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] }
+                          startTime: { type: string, pattern: '^\d{2}:\d{2}$', example: '18:00' }
+                          durationMinutes: { type: integer, example: 60 }
+                    nextSessionId: { type: integer, example: 12 }
+                    nextSessionTime: { type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$', example: '2026-12-02T18:00:00' }
+                    enrolledCount: { type: integer, example: 4 }
+                    maxMembers: { type: integer, example: 10 }
+                    enrollmentStatus:
+                      type: string
+                      enum: [NONE, PENDING, ACCEPTED, REJECTED]
+                      description: Samo za MEMBER; za WORKER i TRAINER polje izostaje
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ==========================================
   # 10. Trener – praćenje, termini i grupe
@@ -1558,7 +1620,7 @@ paths:
       description: >
         Samo TRAINER. Termini prijavljenog trenera za dati dan (date = 2026-11-20; bez njega danas),
         po vremenu početka. startTime je lokalno vrijeme bez zone. enrolledCount je broj članova grupe.
-        400 za neispravan datum.
+        isProgram = true za termin programa. 400 za neispravan datum.
       tags: [ Trener ]
       parameters:
         - name: date
@@ -1583,6 +1645,7 @@ paths:
                     durationMinutes: { type: integer }
                     enrolledCount: { type: integer }
                     maxMembers: { type: integer }
+                    isProgram: { type: boolean, example: false }
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1592,7 +1655,8 @@ paths:
     post:
       summary: Dodavanje termina (SU-35) 
       description: >
-        Samo TRAINER. Pravi termin i njegovu grupu. 400 ako startTime nije u budućnosti ili su
+        Samo TRAINER. Pravi jednokratni trening: termin i njegovu grupu (program sa sedmičnim
+        terminima pravi /trainer/programs). 400 ako startTime nije u budućnosti ili su
         podaci neispravni. 409 ako se preklapa sa drugim terminom istog trenera
         (termin koji počinje tačno kad prethodni završi je dozvoljen).
       tags: [ Trener ]
@@ -1635,6 +1699,8 @@ paths:
         Samo vlasnik termina. 400 ako je termin već počeo ili novi startTime nije u budućnosti.
         403 za tuđi termin, 404 ako ne postoji. 409 za preklapanje ili ako je maxMembers manji
         od broja članova grupe. Ako se promijeni vrijeme ili trajanje, članovi grupe dobijaju obavještenje.
+        Za termin programa pomjera se samo taj termin, a name i maxMembers moraju ostati isti (400);
+        oni se mijenjaju na cijelom programu (/trainer/programs/{programId}).
       tags: [ Trener ]
       parameters:
         - name: sessionId
@@ -1679,6 +1745,8 @@ paths:
         Samo vlasnik termina. Briše termin, njegovu grupu i sve prijave; članovi grupe i oni čiji
         zahtjev čeka dobijaju obavještenje. 403 za tuđi termin, 404 ako ne postoji,
         409 ako je termin već počeo (ostaje u istoriji treninga).
+        Za termin programa otkazuje se samo taj termin, a program i prijave ostaju; posljednji budući
+        termin programa se ne može otkazati (409), nego se ukida cijeli program.
       tags: [ Trener ]
       parameters:
         - name: sessionId
@@ -1704,12 +1772,144 @@ paths:
         '409':
           $ref: '#/components/responses/Error'
 
+  /trainer/programs:
+    post:
+      summary: Dodavanje programa sa fiksnim sedmičnim terminima
+      description: >
+        Samo TRAINER. Odmah pravi sve termine od startDate do endDate (najviše 6 mjeseci); današnji termin
+        čije je vrijeme prošlo se preskače. 400 ako je startDate u prošlosti, ako je period neispravan, ako
+        se sedmični termini međusobno preklapaju ili u periodu nema nijednog termina. 409 ako se ijedan
+        termin preklapa sa drugim terminom trenera (poruka navodi datum); tada se ne pravi nijedan.
+      tags: [ Trener ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ name, maxMembers, startDate, endDate, schedule ]
+              properties:
+                name: { type: string, maxLength: 45, example: Joga }
+                maxMembers: { type: integer, minimum: 1, maximum: 100 }
+                startDate: { type: string, format: date, example: '2026-12-01' }
+                endDate: { type: string, format: date, example: '2027-02-28' }
+                schedule:
+                  type: array
+                  minItems: 1
+                  maxItems: 14
+                  items:
+                    type: object
+                    required: [ dayOfWeek, startTime, durationMinutes ]
+                    properties:
+                      dayOfWeek: { type: string, enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] }
+                      startTime: { type: string, pattern: '^\d{2}:\d{2}$', example: '18:00' }
+                      durationMinutes: { type: integer, minimum: 15, maximum: 300 }
+      responses:
+        '201':
+          description: Program dodat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  programId: { type: integer, example: 7 }
+                  sessionCount: { type: integer, description: Broj napravljenih termina, example: 26 }
+                  message: { type: string, example: Program je dodat. }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Error'
+
+  /trainer/programs/{programId}:
+    put:
+      summary: Uređivanje programa
+      description: >
+        Samo vlasnik programa. Mijenja naziv, kapacitet i datum kraja; dani i vremena se ne mijenjaju.
+        Kasniji endDate (najviše 6 mjeseci od danas) pravi nove termine i upisuje postojeće članove na njih,
+        a raniji briše buduće termine poslije tog datuma. Članovi o promjeni kraja dobijaju jedno
+        obavještenje. 409 ako je maxMembers manji od broja članova, ako se novi termin preklapa sa drugim
+        terminom trenera, ako do novog kraja nema budućih termina ili je program završen. 404 ako program
+        ne postoji (i za groupId jednokratnog treninga).
+      tags: [ Trener ]
+      parameters:
+        - name: programId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ name, maxMembers, endDate ]
+              properties:
+                name: { type: string, maxLength: 45, example: Joga }
+                maxMembers: { type: integer, minimum: 1, maximum: 100 }
+                endDate: { type: string, format: date, example: '2027-03-31' }
+      responses:
+        '200':
+          description: Program uređen
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Ukidanje programa
+      description: >
+        Samo vlasnik programa. Briše sve termine koji nisu počeli; članovi i oni čiji zahtjev čeka dobijaju
+        jedno obavještenje. Održani termini ostaju u istoriji treninga. 409 ako je program već završen.
+      tags: [ Trener ]
+      parameters:
+        - name: programId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Program ukinut
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+
   /trainer/groups:
     get:
       summary: Pregled svih grupa (SU-34) 
       description: >
-        Samo TRAINER. Grupe prijavljenog trenera (svaka pripada jednom terminu): prvo predstojeći
-        termini (najbliži prvi), pa prošli (najnoviji prvi). memberCount je broj članova grupe.
+        Samo TRAINER. Grupe prijavljenog trenera, jedan red po grupi: prvo one sa predstojećim
+        terminom (najbliži prvi), pa prošle (najnovije prve). Program (isProgram = true) ima više termina, a
+        sessionId i startTime su njegov prvi sljedeći termin (za završen program posljednji). memberCount je broj članova grupe.
       tags: [ Trener ]
       responses:
         '200':
@@ -1727,6 +1927,7 @@ paths:
                     startTime: { type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$', example: '2026-12-01T18:00:00' }
                     memberCount: { type: integer }
                     maxMembers: { type: integer }
+                    isProgram: { type: boolean, example: false }
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1767,7 +1968,7 @@ paths:
     post:
       summary: Dodavanje člana u grupu (SU-60) 
       description: >
-        Samo vlasnik grupe. Član se bira iz liste pratilaca (10.3) i upisuje se i u grupu i u termin
+        Samo vlasnik grupe. Član se bira iz liste pratilaca (10.3) i upisuje se u grupu i na sve njene buduće termine
         (enrollmentStatus postaje ACCEPTED; zahtjev koji čeka se prihvata). Član dobija obavještenje.
         400 ako član nije aktivan pratilac trenera, 403 za tuđu grupu, 404 ako grupa ili član ne postoji,
         409 ako je član već u grupi, grupa je puna ili je termin već počeo.
@@ -1851,7 +2052,9 @@ paths:
         Samo TRAINER. Zahtjevi na čekanju (poslati preko 9.2) za termine prijavljenog trenera koji još
         nisu počeli, bez obrisanih članova. Sortirano po početku termina, pa po datumu zahtjeva (stariji
         prvi). sessionName je naziv grupe; enrolledCount i maxMembers pokazuju ima li mjesta.
-        sessionId tuđeg ili nepostojećeg termina daje prazan niz.
+        sessionId tuđeg ili nepostojećeg termina daje prazan niz. Zahtjev za program (isProgram = true) je
+        jedan red, a sessionId i startTime su prvi sljedeći termin programa; filter sessionId prima bilo
+        koji termin programa.
       tags: [ Trener ]
       parameters:
         - name: sessionId
@@ -1877,6 +2080,7 @@ paths:
                     startTime: { type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$', example: '2026-12-01T18:00:00' }
                     enrolledCount: { type: integer, example: 4 }
                     maxMembers: { type: integer, example: 10 }
+                    isProgram: { type: boolean, example: false }
                     requestDate: { type: string, format: date, example: '2026-11-25' }
         '400':
           description: sessionId nije cijeli broj
@@ -1893,8 +2097,8 @@ paths:
     patch:
       summary: Upravljanje zahtjevima za grupne treninge (SU-42) 
       description: >
-        Samo TRAINER, za zahtjeve na svoje termine. ACCEPTED prijavljuje člana na termin i dodaje ga u
-        grupu ("Zahtjev je prihvacen."), uz ponovnu provjeru kapaciteta; REJECTED odbija zahtjev
+        Samo TRAINER, za zahtjeve na svoje termine. ACCEPTED dodaje člana u grupu i prijavljuje ga na sve
+        njene termine koji nisu počeli ("Zahtjev je prihvacen."), uz ponovnu provjeru kapaciteta; REJECTED odbija zahtjev
         ("Zahtjev je odbijen.") i moguć je i kad je termin pun. Član u oba slučaja dobija obavještenje.
         Odbijen član može poslati novi zahtjev (9.2), sa istim requestId.
       tags: [ Trener ]

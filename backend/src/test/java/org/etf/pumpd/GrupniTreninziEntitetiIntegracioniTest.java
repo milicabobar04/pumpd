@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.EnumSet;
 import java.util.List;
 
 import org.etf.pumpd.entity.Clan;
@@ -14,6 +13,7 @@ import org.etf.pumpd.entity.ClanNaTerminu;
 import org.etf.pumpd.entity.ClanNaTerminuId;
 import org.etf.pumpd.entity.ClanUGrupi;
 import org.etf.pumpd.entity.Grupa;
+import org.etf.pumpd.entity.PrijavaNaProgram;
 import org.etf.pumpd.entity.Termin;
 import org.etf.pumpd.entity.Trener;
 import org.etf.pumpd.enums.StatusPrijave;
@@ -21,6 +21,7 @@ import org.etf.pumpd.repository.ClanNaTerminuRepository;
 import org.etf.pumpd.repository.ClanRepository;
 import org.etf.pumpd.repository.ClanUGrupiRepository;
 import org.etf.pumpd.repository.GrupaRepository;
+import org.etf.pumpd.repository.PrijavaNaProgramRepository;
 import org.etf.pumpd.repository.TerminRepository;
 import org.etf.pumpd.repository.TrenerRepository;
 import org.junit.jupiter.api.Test;
@@ -51,7 +52,9 @@ class GrupniTreninziEntitetiIntegracioniTest {
     @Autowired
     private ClanUGrupiRepository clanUGrupiRepository;
     @Autowired
-    private ClanNaTerminuRepository prijavaRepository;
+    private ClanNaTerminuRepository clanNaTerminuRepository;
+    @Autowired
+    private PrijavaNaProgramRepository prijavaRepository;
     @Autowired
     private TrenerRepository trenerRepository;
     @Autowired
@@ -73,7 +76,7 @@ class GrupniTreninziEntitetiIntegracioniTest {
     void citaSeedTerminSaGrupomIClanovima() {
         int idGrupe = idSeedGrupe("Jutarnji trening");
 
-        Termin termin = terminRepository.poGrupi(idGrupe).orElseThrow();
+        Termin termin = terminRepository.sljedeciTermin(idGrupe, LocalDateTime.now()).orElseThrow();
 
         assertEquals("Jutarnji trening", termin.getGrupa().getNaziv());
         assertEquals(10, termin.getGrupa().getMaxClanova());
@@ -87,14 +90,12 @@ class GrupniTreninziEntitetiIntegracioniTest {
         assertEquals(2, clanovi.size());
         assertTrue(clanUGrupiRepository.idClanova(idGrupe).contains(idNaloga("clan1@pumpd.local")));
 
-        List<ClanNaTerminu> cekaju = prijavaRepository.prijaveNaTermin(termin.getId(), EnumSet.of(StatusPrijave.NA_CEKANJU));
-        assertEquals(1, cekaju.size());
-        assertEquals(idNaloga("clan3@pumpd.local"), cekaju.get(0).getId().getClanId());
-        assertNotNull(cekaju.get(0).getIdZahtjeva());
-
-        List<ClanNaTerminu> prihvaceni = prijavaRepository.prijaveNaTermin(termin.getId(),
-                EnumSet.of(StatusPrijave.PRIJAVLJEN, StatusPrijave.PRISUTAN));
-        assertEquals(2, prihvaceni.size());
+        assertEquals(List.of(idNaloga("clan3@pumpd.local")),
+                prijavaRepository.idClanova(idGrupe, StatusPrijave.NA_CEKANJU));
+        assertEquals(2, prijavaRepository.idClanova(idGrupe, StatusPrijave.PRIJAVLJEN).size());
+        // V13: na terminu ostaju samo prihvaćeni
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM clan_na_terminu WHERE termin_idtermin = ?",
+                Integer.class, termin.getId()));
     }
 
     @Test
@@ -118,24 +119,26 @@ class GrupniTreninziEntitetiIntegracioniTest {
         Grupa grupa = grupaRepository.save(new Grupa("Test grupa", 5, trener));
         Termin termin = terminRepository.save(new Termin(vrijeme, 45, trener, grupa));
         clanUGrupiRepository.save(new ClanUGrupi(clan, grupa, LocalDate.now()));
-        ClanNaTerminu prijava = prijavaRepository.save(
-                new ClanNaTerminu(clan, termin, StatusPrijave.NA_CEKANJU, LocalDate.now()));
+        PrijavaNaProgram prijava = prijavaRepository.save(
+                new PrijavaNaProgram(clan, grupa, StatusPrijave.NA_CEKANJU, LocalDate.now()));
         entityManager.flush();
 
-        // requestId dodjeljuje baza, a Hibernate ga čita nakon upisa
-        assertNotNull(prijava.getIdZahtjeva());
+        assertNotNull(prijava.getId());
         assertEquals("na_cekanju", jdbc.queryForObject(
-                "SELECT status FROM clan_na_terminu WHERE idzahtjev = ?", String.class, prijava.getIdZahtjeva()));
+                "SELECT status FROM prijava_na_program WHERE idprijava = ?", String.class, prijava.getId()));
 
         entityManager.clear();
-        ClanNaTerminu ucitana = prijavaRepository.findByIdZahtjeva(prijava.getIdZahtjeva()).orElseThrow();
-        assertEquals(new ClanNaTerminuId(termin.getId(), clan.getId()), ucitana.getId());
+        PrijavaNaProgram ucitana = prijavaRepository.prijavaClana(grupa.getId(), clan.getId()).orElseThrow();
+        assertEquals(prijava.getId(), ucitana.getId());
         assertEquals(StatusPrijave.NA_CEKANJU, ucitana.getStatus());
 
         ucitana.postaviStatus(StatusPrijave.PRIJAVLJEN);
-        entityManager.flush();
+        clanNaTerminuRepository.upisiNaBuduce(grupa.getId(), clan.getId(), LocalDateTime.now());
         assertEquals("prijavljen", jdbc.queryForObject(
-                "SELECT status FROM clan_na_terminu WHERE idzahtjev = ?", String.class, prijava.getIdZahtjeva()));
+                "SELECT status FROM prijava_na_program WHERE idprijava = ?", String.class, prijava.getId()));
+        ClanNaTerminu naTerminu = clanNaTerminuRepository
+                .findById(new ClanNaTerminuId(termin.getId(), clan.getId())).orElseThrow();
+        assertEquals(StatusPrijave.PRIJAVLJEN, naTerminu.getStatus());
 
         assertEquals(1, clanUGrupiRepository.brojClanova(grupa.getId()));
         assertEquals(grupa.getId(), grupaRepository.zakljucaj(grupa.getId()).orElseThrow().getId());
@@ -145,9 +148,10 @@ class GrupniTreninziEntitetiIntegracioniTest {
     @Test
     void brisanjePrijavaIClanovaGrupe() {
         int idGrupe = idSeedGrupe("Snaga i izdržljivost");
-        Termin termin = terminRepository.poGrupi(idGrupe).orElseThrow();
+        Termin termin = terminRepository.sljedeciTermin(idGrupe, LocalDateTime.now()).orElseThrow();
 
-        assertEquals(2, prijavaRepository.obrisiSveZaTermin(termin.getId()));
+        assertEquals(2, clanNaTerminuRepository.obrisiSveZaTermin(termin.getId()));
+        assertEquals(2, prijavaRepository.obrisiSveZaGrupu(idGrupe));
         assertEquals(2, clanUGrupiRepository.obrisiSveIzGrupe(idGrupe));
         assertEquals(0, clanUGrupiRepository.brojClanova(idGrupe));
     }

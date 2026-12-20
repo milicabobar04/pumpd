@@ -79,7 +79,7 @@ class GrupaTreneraControllerTest {
             when(korisnikService.odrediUlogu(idNalog)).thenReturn(Optional.of(uloga));
         }
         when(grupaService.listaGrupa(anyInt())).thenReturn(List.of(
-                new GrupaDto(50, 70, "Joga", LocalDateTime.of(2026, 11, 20, 18, 0), 4, 12)));
+                new GrupaDto(50, 70, "Joga", LocalDateTime.of(2026, 11, 20, 18, 0), 4, 12, false)));
         when(grupaService.clanoviGrupe(anyInt(), anyInt())).thenReturn(List.of(new ClanGrupeDto(6, "Ana", "Babic")));
         when(grupaService.dodajClana(anyInt(), anyInt(), anyInt())).thenReturn(new PorukaDto("Clan je dodat u grupu."));
         when(grupaService.ukloniClana(anyInt(), anyInt(), anyInt())).thenReturn(new PorukaDto("Clan je uklonjen iz grupe."));

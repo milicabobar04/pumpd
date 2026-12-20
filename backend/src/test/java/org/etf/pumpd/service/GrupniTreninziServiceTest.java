@@ -24,11 +24,10 @@ import java.util.Optional;
 import org.etf.pumpd.dto.TerminGrupnogTreningaDto;
 import org.etf.pumpd.dto.ZahtjevZaPrijavuOdgovor;
 import org.etf.pumpd.entity.Clan;
-import org.etf.pumpd.entity.ClanNaTerminu;
-import org.etf.pumpd.entity.ClanNaTerminuId;
 import org.etf.pumpd.entity.ClanUGrupiId;
 import org.etf.pumpd.entity.Grupa;
 import org.etf.pumpd.entity.Nalog;
+import org.etf.pumpd.entity.PrijavaNaProgram;
 import org.etf.pumpd.entity.Termin;
 import org.etf.pumpd.entity.Trener;
 import org.etf.pumpd.enums.StatusPrijave;
@@ -38,6 +37,8 @@ import org.etf.pumpd.exception.ResursNijePronadjenException;
 import org.etf.pumpd.repository.ClanNaTerminuRepository;
 import org.etf.pumpd.repository.ClanRepository;
 import org.etf.pumpd.repository.ClanUGrupiRepository;
+import org.etf.pumpd.repository.GrupaRepository;
+import org.etf.pumpd.repository.PrijavaNaProgramRepository;
 import org.etf.pumpd.repository.TerminRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,9 @@ class GrupniTreninziServiceTest {
 
     private TerminRepository terminRepository;
     private ClanUGrupiRepository clanUGrupiRepository;
-    private ClanNaTerminuRepository prijavaRepository;
+    private GrupaRepository grupaRepository;
+    private PrijavaNaProgramRepository prijavaRepository;
+    private ClanNaTerminuRepository clanNaTerminuRepository;
     private ClanRepository clanRepository;
     private ObavjestenjeService obavjestenjeService;
     private GrupniTreninziService servis;
@@ -69,12 +72,14 @@ class GrupniTreninziServiceTest {
     void pripremi() {
         terminRepository = mock(TerminRepository.class);
         clanUGrupiRepository = mock(ClanUGrupiRepository.class);
-        prijavaRepository = mock(ClanNaTerminuRepository.class);
+        grupaRepository = mock(GrupaRepository.class);
+        prijavaRepository = mock(PrijavaNaProgramRepository.class);
+        clanNaTerminuRepository = mock(ClanNaTerminuRepository.class);
         clanRepository = mock(ClanRepository.class);
         obavjestenjeService = mock(ObavjestenjeService.class);
         Clock sat = Clock.fixed(SADA.atZone(ZONA).toInstant(), ZONA);
-        servis = new GrupniTreninziService(terminRepository, clanUGrupiRepository, prijavaRepository,
-                clanRepository, obavjestenjeService, sat);
+        servis = new GrupniTreninziService(terminRepository, grupaRepository, clanUGrupiRepository,
+                prijavaRepository, clanNaTerminuRepository, clanRepository, obavjestenjeService, sat);
     }
 
     private static Termin termin(int id, int idGrupe, String naziv, LocalDateTime vrijeme) {
@@ -98,11 +103,13 @@ class GrupniTreninziServiceTest {
         return termin;
     }
 
-    private static ClanNaTerminu prijava(int idTermina, StatusPrijave status) {
-        ClanNaTerminu prijava = mock(ClanNaTerminu.class);
-        when(prijava.getId()).thenReturn(new ClanNaTerminuId(idTermina, ID_CLANA));
+    private static PrijavaNaProgram prijava(int idGrupe, StatusPrijave status) {
+        PrijavaNaProgram prijava = mock(PrijavaNaProgram.class);
+        Grupa grupa = mock(Grupa.class);
+        when(grupa.getId()).thenReturn(idGrupe);
+        when(prijava.getGrupa()).thenReturn(grupa);
         when(prijava.getStatus()).thenReturn(status);
-        when(prijava.getIdZahtjeva()).thenReturn(900 + idTermina);
+        when(prijava.getId()).thenReturn(900 + idGrupe);
         Clan clan = clan();
         when(prijava.getClan()).thenReturn(clan);
         return prijava;
@@ -120,13 +127,17 @@ class GrupniTreninziServiceTest {
     /** Termin ID_TERMINA (grupa ID_GRUPE "Joga", kapacitet 12, trener ID_TRENERA) koji počinje u datom trenutku. */
     private Termin terminUBazi(LocalDateTime pocetak) {
         Termin termin = termin(ID_TERMINA, ID_GRUPE, "Joga", pocetak);
+        Grupa grupa = termin.getGrupa();
         when(terminRepository.saGrupomITrenerom(ID_TERMINA)).thenReturn(Optional.of(termin));
+        when(grupaRepository.zakljucaj(ID_GRUPE)).thenReturn(Optional.of(grupa));
+        when(terminRepository.sljedeciTermin(ID_GRUPE, SADA))
+                .thenReturn(pocetak.isAfter(SADA) ? Optional.of(termin) : Optional.empty());
         return termin;
     }
 
     private void postojecaPrijava(StatusPrijave status) {
-        ClanNaTerminu prijava = prijava(ID_TERMINA, status);
-        when(prijavaRepository.findById(new ClanNaTerminuId(ID_TERMINA, ID_CLANA))).thenReturn(Optional.of(prijava));
+        PrijavaNaProgram prijava = prijava(ID_GRUPE, status);
+        when(prijavaRepository.prijavaClana(ID_GRUPE, ID_CLANA)).thenReturn(Optional.of(prijava));
     }
 
     private void aktivanClan() {
@@ -172,15 +183,15 @@ class GrupniTreninziServiceTest {
         // lažni objekti se prave prije when(...), jer Mockito ne dozvoljava novi mock usred stubovanja
         List<Termin> nadjeni = List.of(termin(1, 11, "Joga", sutra), termin(2, 12, "Pilates", sutra.plusHours(2)),
                 termin(3, 13, "Kros", sutra.plusHours(4)));
-        List<ClanNaTerminu> prijave = List.of(prijava(1, StatusPrijave.NA_CEKANJU), prijava(3, StatusPrijave.ODBIJEN));
+        List<PrijavaNaProgram> prijave = List.of(prijava(11, StatusPrijave.NA_CEKANJU), prijava(13, StatusPrijave.ODBIJEN));
         when(terminRepository.pregledTermina(any(), any(), any())).thenReturn(nadjeni);
         when(clanUGrupiRepository.brojClanovaPoGrupama(List.of(11, 12, 13)))
                 .thenReturn(List.<Object[]>of(new Object[] {11, 4L}, new Object[] {13, 1L}));
-        when(prijavaRepository.prijaveClana(ID_CLANA, List.of(1, 2, 3))).thenReturn(prijave);
+        when(prijavaRepository.prijaveClana(ID_CLANA, List.of(11, 12, 13))).thenReturn(prijave);
 
         List<TerminGrupnogTreningaDto> termini = servis.pregled(ID_CLANA, null, null);
 
-        assertEquals(new TerminGrupnogTreningaDto(1, 11, "Joga", 5, "Ana Anic", sutra, 60, 4, 12,
+        assertEquals(new TerminGrupnogTreningaDto(1, 11, "Joga", 5, "Ana Anic", sutra, 60, 4, 12, false,
                 StatusPrijaveClana.PENDING), termini.get(0));
         assertEquals(0, termini.get(1).enrolledCount());   // grupa bez članova nema red u upitu
         assertEquals(StatusPrijaveClana.NONE, termini.get(1).enrollmentStatus());
@@ -220,12 +231,12 @@ class GrupniTreninziServiceTest {
         terminUBazi(SADA.plusDays(1));
         aktivanClan();
         when(clanUGrupiRepository.brojClanova(ID_GRUPE)).thenReturn(11L);   // jedno mjesto slobodno
-        ClanNaTerminu upisana = prijava(ID_TERMINA, StatusPrijave.NA_CEKANJU);
+        PrijavaNaProgram upisana = prijava(ID_GRUPE, StatusPrijave.NA_CEKANJU);
         when(prijavaRepository.saveAndFlush(any())).thenReturn(upisana);
 
         ZahtjevZaPrijavuOdgovor odgovor = servis.posaljiZahtjev(ID_TERMINA, ID_CLANA);
 
-        assertEquals(new ZahtjevZaPrijavuOdgovor(901, StatusPrijaveClana.PENDING, "Zahtjev za prijavu je poslat."), odgovor);
+        assertEquals(new ZahtjevZaPrijavuOdgovor(911, StatusPrijaveClana.PENDING, "Zahtjev za prijavu je poslat."), odgovor);
         verify(prijavaRepository).saveAndFlush(argThat(p ->
                 p.getStatus() == StatusPrijave.NA_CEKANJU && DANAS.equals(p.getDatumZahtjeva())));
         verify(obavjestenjeService).posalji(ID_TRENERA, ID_CLANA,
@@ -282,17 +293,16 @@ class GrupniTreninziServiceTest {
         verify(obavjestenjeService, never()).posalji(anyInt(), anyInt(), anyString());
     }
 
-    @ParameterizedTest
-    @EnumSource(value = StatusPrijave.class, names = {"ODBIJEN", "OTKAZAO"})
-    void odbijenIliOtkazanZahtjevSePonavljaUIstomRedu(StatusPrijave status) {
+    @Test
+    void odbijenZahtjevSePonavljaUIstomRedu() {
         terminUBazi(SADA.plusDays(1));
-        ClanNaTerminu prijava = prijava(ID_TERMINA, status);
-        when(prijavaRepository.findById(new ClanNaTerminuId(ID_TERMINA, ID_CLANA))).thenReturn(Optional.of(prijava));
+        PrijavaNaProgram prijava = prijava(ID_GRUPE, StatusPrijave.ODBIJEN);
+        when(prijavaRepository.prijavaClana(ID_GRUPE, ID_CLANA)).thenReturn(Optional.of(prijava));
         aktivanClan();
 
         ZahtjevZaPrijavuOdgovor odgovor = servis.posaljiZahtjev(ID_TERMINA, ID_CLANA);
 
-        assertEquals(901, odgovor.requestId());   // isti red, isti requestId
+        assertEquals(911, odgovor.requestId());   // isti red, isti requestId
         verify(prijava).ponoviZahtjev(DANAS);
         verify(prijavaRepository, never()).saveAndFlush(any());
         verify(obavjestenjeService).posalji(eq(ID_TRENERA), eq(ID_CLANA), anyString());
@@ -323,6 +333,7 @@ class GrupniTreninziServiceTest {
 
     @Test
     void zahtjevNaCekanjuSePovlaci() {
+        terminUBazi(SADA.plusDays(1));
         postojecaPrijava(StatusPrijave.NA_CEKANJU);
 
         assertEquals("Zahtjev za prijavu je povucen.", servis.odjava(ID_TERMINA, ID_CLANA).message());
@@ -341,6 +352,7 @@ class GrupniTreninziServiceTest {
 
         verify(prijavaRepository).delete(any());
         verify(clanUGrupiRepository).deleteById(new ClanUGrupiId(ID_CLANA, ID_GRUPE));
+        verify(clanNaTerminuRepository).obrisiBuduce(ID_GRUPE, ID_CLANA, SADA);
         verify(obavjestenjeService).posalji(ID_TRENERA, ID_CLANA,
                 "Mila Milic se odjavio sa termina \"Joga\" (26.11.2026. u 17:20).");
     }
@@ -367,10 +379,10 @@ class GrupniTreninziServiceTest {
         verify(clanUGrupiRepository, never()).deleteById(any());
     }
 
-    @ParameterizedTest
-    @EnumSource(value = StatusPrijave.class, names = {"ODBIJEN", "OTKAZAO"})
-    void odbijenIliOtkazanNijePrijavaJe404(StatusPrijave status) {
-        postojecaPrijava(status);
+    @Test
+    void odbijenNijePrijavaJe404() {
+        terminUBazi(SADA.plusDays(1));
+        postojecaPrijava(StatusPrijave.ODBIJEN);
 
         ResursNijePronadjenException e = assertThrows(ResursNijePronadjenException.class,
                 () -> servis.odjava(ID_TERMINA, ID_CLANA));
@@ -380,8 +392,41 @@ class GrupniTreninziServiceTest {
 
     @Test
     void bezPrijaveJe404() {
-        when(prijavaRepository.findById(any())).thenReturn(Optional.empty());
+        terminUBazi(SADA.plusDays(1));
+        when(prijavaRepository.prijavaClana(ID_GRUPE, ID_CLANA)).thenReturn(Optional.empty());
 
         assertThrows(ResursNijePronadjenException.class, () -> servis.odjava(ID_TERMINA, ID_CLANA));
+    }
+
+    // ------------------------------------------------------------ program sa više termina
+
+    @Test
+    void sviTerminiProgramaImajuIstiStatus() {
+        LocalDateTime sutra = DANAS.plusDays(1).atTime(18, 0);
+        List<Termin> nadjeni = List.of(termin(1, 11, "Joga", sutra), termin(2, 11, "Joga", sutra.plusDays(7)));
+        List<PrijavaNaProgram> prijave = List.of(prijava(11, StatusPrijave.PRIJAVLJEN));
+        when(terminRepository.pregledTermina(any(), any(), any())).thenReturn(nadjeni);
+        when(clanUGrupiRepository.brojClanovaPoGrupama(List.of(11))).thenReturn(List.of());
+        when(prijavaRepository.prijaveClana(ID_CLANA, List.of(11))).thenReturn(prijave);
+
+        assertEquals(List.of(StatusPrijaveClana.ACCEPTED, StatusPrijaveClana.ACCEPTED),
+                servis.pregled(ID_CLANA, null, null).stream().map(TerminGrupnogTreningaDto::enrollmentStatus).toList());
+    }
+
+    @Test
+    void porukeZaProgramNavodeProgram() {
+        Termin termin = terminUBazi(SADA.plusDays(1));
+        when(termin.getGrupa().jeProgram()).thenReturn(true);
+        postojecaPrijava(StatusPrijave.PRIJAVLJEN);
+        assertEquals("Vec ste prijavljeni na program.", assertThrows(KonfliktException.class,
+                () -> servis.posaljiZahtjev(ID_TERMINA, ID_CLANA)).getMessage());
+
+        assertEquals("Odjavljeni ste sa programa.", servis.odjava(ID_TERMINA, ID_CLANA).message());
+        verify(obavjestenjeService).posalji(ID_TRENERA, ID_CLANA, "Mila Milic se odjavio sa programa \"Joga\".");
+
+        when(prijavaRepository.prijavaClana(ID_GRUPE, ID_CLANA)).thenReturn(Optional.empty());
+        when(clanUGrupiRepository.brojClanova(ID_GRUPE)).thenReturn(12L);
+        assertEquals("Program je popunjen.", assertThrows(KonfliktException.class,
+                () -> servis.posaljiZahtjev(ID_TERMINA, ID_CLANA)).getMessage());
     }
 }

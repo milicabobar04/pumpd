@@ -89,7 +89,7 @@ class TerminTrenerControllerTest {
             when(korisnikService.odrediUlogu(idNalog)).thenReturn(Optional.of(uloga));
         }
         when(terminService.raspored(anyInt(), any())).thenReturn(List.of(new TerminRasporedDto(
-                70, "Joga", LocalDateTime.of(2026, 11, 20, 18, 0), 60, 4, 12)));
+                70, "Joga", LocalDateTime.of(2026, 11, 20, 18, 0), 60, 4, 12, false)));
         when(terminService.kreiraj(anyInt(), any())).thenReturn(new KreiranjeTerminaOdgovor(70, 50, "Termin je dodat."));
         when(terminService.izmijeni(anyInt(), anyInt(), any())).thenReturn(new PorukaDto("Termin je izmijenjen."));
         when(terminService.obrisi(anyInt(), anyInt())).thenReturn(new PorukaDto("Termin je obrisan."));
