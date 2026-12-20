@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.etf.pumpd.dto.PlanDetaljiDto;
 import org.etf.pumpd.dto.PlanZahtjev;
+import org.etf.pumpd.dto.VjezbaDto;
 import org.etf.pumpd.dto.VjezbaZahtjev;
 import org.etf.pumpd.entity.PlanTreninga;
 import org.etf.pumpd.entity.Vjezba;
@@ -64,7 +65,7 @@ class PlanTreningaServiceTest {
     }
 
     private static VjezbaZahtjev nova(String naziv) {
-        return new VjezbaZahtjev(null, naziv, 3, 12);
+        return new VjezbaZahtjev(null, naziv, 3, 12, null);
     }
 
     private static PlanZahtjev zahtjev(VjezbaZahtjev... vjezbe) {
@@ -77,7 +78,7 @@ class PlanTreningaServiceTest {
         plan.postaviPodatke("Stari", null, 45);
         for (int i = 0; i < nazivi.length; i++) {
             Vjezba vjezba = postaviId(new Vjezba(nazivi[i]), i + 1);
-            plan.getVjezbe().add(new VjezbaUTreningu(vjezba, plan, 3, 10));
+            plan.getVjezbe().add(new VjezbaUTreningu(vjezba, plan, 3, 10, null));
         }
         when(planRepository.findById(10)).thenReturn(Optional.of(plan));
         return plan;
@@ -125,7 +126,7 @@ class PlanTreningaServiceTest {
     @Test
     void novaVjezbaSaExerciseIdDaje400() {
         assertStatus(400, () -> servis.kreirajPlan(CLAN, Uloga.MEMBER,
-                zahtjev(new VjezbaZahtjev(5, "Zgib", 3, 10))));
+                zahtjev(new VjezbaZahtjev(5, "Zgib", 3, 10, null))));
         verify(planRepository, never()).save(any());
     }
 
@@ -172,7 +173,7 @@ class PlanTreningaServiceTest {
         PlanTreninga plan = planClana("Cucanj", "Iskorak", "Plank");
 
         servis.izmijeniPlan(CLAN, 10, new PlanZahtjev("Novi naziv", null, 50, List.of(
-                new VjezbaZahtjev(1, "Cucanj sa sipkom", 5, 5),   // izmijenjena
+                new VjezbaZahtjev(1, "Cucanj sa sipkom", 5, 5, null),   // izmijenjena
                 nova("Zgib"))));                                  // nova; 2 i 3 se brišu
 
         assertEquals("Novi naziv", plan.getNaziv());
@@ -194,7 +195,7 @@ class PlanTreningaServiceTest {
     void exerciseIdKojiNePripadaPlanuDaje400INistaSeNeMijenja() throws Exception {
         PlanTreninga plan = planClana("Cucanj");
 
-        assertStatus(400, () -> servis.izmijeniPlan(CLAN, 10, zahtjev(new VjezbaZahtjev(77, "Zgib", 3, 10))));
+        assertStatus(400, () -> servis.izmijeniPlan(CLAN, 10, zahtjev(new VjezbaZahtjev(77, "Zgib", 3, 10, null))));
         assertEquals("Stari", plan.getNaziv());
         assertEquals(1, plan.getVjezbe().size());
     }
@@ -204,7 +205,7 @@ class PlanTreningaServiceTest {
         planClana("Cucanj");
 
         assertStatus(400, () -> servis.izmijeniPlan(CLAN, 10, zahtjev(
-                new VjezbaZahtjev(1, "Cucanj", 3, 10), new VjezbaZahtjev(1, "Cucanj", 4, 8))));
+                new VjezbaZahtjev(1, "Cucanj", 3, 10, null), new VjezbaZahtjev(1, "Cucanj", 4, 8, null))));
     }
 
     // ------------------------------------------------------------ 3.5 brisanje
@@ -233,5 +234,29 @@ class PlanTreningaServiceTest {
         assertEquals(1, lista.size());
         assertEquals("Snaga", lista.get(0).name());
         assertTrue(servis.listaPlanova(DRUGI).isEmpty());
+    }
+
+    // ------------------------------------------------------------ cardio (minute umjesto serija)
+
+    @Test
+    void cardioVjezbaSeCuvaUMinutama() {
+        ArgumentCaptor<PlanTreninga> sacuvan = ArgumentCaptor.forClass(PlanTreninga.class);
+
+        servis.kreirajPlan(CLAN, Uloga.MEMBER, zahtjev(new VjezbaZahtjev(null, "Trcanje", null, null, 20)));
+
+        verify(planRepository).save(sacuvan.capture());
+        VjezbaUTreningu trcanje = sacuvan.getValue().getVjezbe().get(0);
+        assertEquals(20, trcanje.getTrajanjeMinuta());
+        assertNull(trcanje.getBrojSerija());
+        assertNull(trcanje.getBrojPonavljanja());
+    }
+
+    @Test
+    void vjezbaSeMozePrebacitiIzSerijaUMinute() throws Exception {
+        planClana("Cucanj");
+
+        servis.izmijeniPlan(CLAN, 10, zahtjev(new VjezbaZahtjev(1, "Trcanje", null, null, 20)));
+
+        assertEquals(new VjezbaDto(1, "Trcanje", null, null, 20), servis.detaljiPlana(CLAN, 10).exercises().get(0));
     }
 }
