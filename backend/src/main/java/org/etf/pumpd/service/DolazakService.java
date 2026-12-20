@@ -56,7 +56,16 @@ public class DolazakService {
 	 */
 	@Transactional
 	public UlazakOdgovor ulazak(String qrKod) {
-		Clan clan = ucitajClanaPoQrKodu(qrKod);
+		return evidentirajUlazak(ucitajClanaPoQrKodu(qrKod));
+	}
+
+	/** 11.8 bez QR koda: radnik ručno unosi email člana. Pravila su ista kao pri skeniranju. */
+	@Transactional
+	public UlazakOdgovor ulazakPoEmailu(String email) {
+		return evidentirajUlazak(ucitajClanaPoEmailu(email));
+	}
+
+	private UlazakOdgovor evidentirajUlazak(Clan clan) {
 		Integer idClana = idClana(clan);
 		String ime = punoIme(clan);
 		LocalDate danas = LocalDate.now(clock);
@@ -80,8 +89,16 @@ public class DolazakService {
 	/** 11.9: zatvara današnji otvoreni boravak. Izlazak bez ulaska daje 409. */
 	@Transactional
 	public IzlazakOdgovor izlazak(String qrKod) {
-		Clan clan = ucitajClanaPoQrKodu(qrKod);
+		return evidentirajIzlazak(ucitajClanaPoQrKodu(qrKod));
+	}
 
+	/** 11.9 bez QR koda: radnik ručno unosi email člana. */
+	@Transactional
+	public IzlazakOdgovor izlazakPoEmailu(String email) {
+		return evidentirajIzlazak(ucitajClanaPoEmailu(email));
+	}
+
+	private IzlazakOdgovor evidentirajIzlazak(Clan clan) {
 		List<Dolazak> otvoreni = otvoreniDanas(idClana(clan));
 		if (otvoreni.isEmpty()) {
 			throw new KonfliktException("Clan nema evidentiran ulazak danas.");
@@ -104,6 +121,12 @@ public class DolazakService {
 	private Clan ucitajClanaPoQrKodu(String qrKod) {
 		return clanRepository.pronadjiAktivnogPoQrKodu(qrKod.trim())
 				.orElseThrow(() -> new ResursNijePronadjenException("Clan sa ovim QR kodom ne postoji."));
+	}
+
+	/** Email zaposlenog ili trenera takođe daje 404: evidencija važi samo za članove. */
+	private Clan ucitajClanaPoEmailu(String email) {
+		return clanRepository.pronadjiAktivnogPoEmailu(email.trim())
+				.orElseThrow(() -> new ResursNijePronadjenException("Clan sa ovim emailom ne postoji."));
 	}
 
 	private List<Dolazak> otvoreniDanas(Integer idClana) {

@@ -185,4 +185,29 @@ class DolazakServiceTest {
         assertEquals(0, zauzetost.currentMembers());
         assertNull(zauzetost.capacity());
     }
+
+    // ------------------------------------------------------------ ručna evidencija po emailu
+
+    @Test
+    void ulazakIIzlazakPoEmailuImajuIstaPravila() {
+        when(clanRepository.pronadjiAktivnogPoEmailu("ana@pumpd.local")).thenReturn(Optional.of(clan));
+        clanarinaDo(DANAS.minusDays(1));
+        assertFalse(servis.ulazakPoEmailu("ana@pumpd.local").isAllowed());
+
+        clanarinaDo(DANAS.plusDays(10));
+        assertTrue(servis.ulazakPoEmailu(" ana@pumpd.local ").isAllowed());
+        assertThrows(KonfliktException.class, () -> servis.izlazakPoEmailu("ana@pumpd.local"));
+
+        uTeretaniOd(SADA.minusHours(1));
+        assertThrows(KonfliktException.class, () -> servis.ulazakPoEmailu("ana@pumpd.local"));
+        assertEquals(SADA, servis.izlazakPoEmailu("ana@pumpd.local").exitTime());
+    }
+
+    @Test
+    void nepoznatEmailDaje404() {
+        when(clanRepository.pronadjiAktivnogPoEmailu(anyString())).thenReturn(Optional.empty());
+
+        assertThrows(ResursNijePronadjenException.class, () -> servis.ulazakPoEmailu("x@mail.com"));
+        assertThrows(ResursNijePronadjenException.class, () -> servis.izlazakPoEmailu("x@mail.com"));
+    }
 }

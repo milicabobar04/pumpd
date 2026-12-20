@@ -34,4 +34,8 @@ public interface ClanRepository extends JpaRepository<Clan,Integer> {
 	/** 11.8, 11.9: član sa aktivnim nalogom po QR kodu sa kartice. */
 	@Query("SELECT c FROM Clan c JOIN FETCH c.nalog n WHERE c.qrKod = :qrKod AND n.aktivan = true")
 	Optional<Clan> pronadjiAktivnogPoQrKodu(@Param("qrKod") String qrKod);
+
+	/** 11.8, 11.9: član sa aktivnim nalogom po emailu (ručna evidencija, bez QR koda). */
+	@Query("SELECT c FROM Clan c JOIN FETCH c.nalog n WHERE n.email = :email AND n.aktivan = true")
+	Optional<Clan> pronadjiAktivnogPoEmailu(@Param("email") String email);
 }
