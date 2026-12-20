@@ -92,7 +92,7 @@ class PristupPoUlogamaIntegracioniTest {
             r("PUT", "/api/training-plans/999999", Set.of(M, T)),
             r("DELETE", "/api/training-plans/999999", Set.of(M, T)),
             // 4. problemi
-            r("POST", "/api/issues", JAVNO),
+            r("POST", "/api/issues", SVI),
             r("GET", "/api/admin/issues", Set.of(A)),
             r("PATCH", "/api/admin/issues/999999", Set.of(A)),
             // 5. teretana

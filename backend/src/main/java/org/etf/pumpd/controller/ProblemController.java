@@ -27,6 +27,6 @@ public class ProblemController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public PrijavaProblemaOdgovor prijaviProblem(@RequestBody PrijavaProblemaZahtjev zahtjev)
 	{
-		return problemService.prijavi(trenutniKorisnik.id().orElse(null),zahtjev);
+		return problemService.prijavi(trenutniKorisnik.obavezanId(), zahtjev);
 	}
 }

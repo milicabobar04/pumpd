@@ -43,6 +43,7 @@ public class ProblemService {
 	
 	
 	
+	/** 4.1: prijavu šalje samo prijavljen korisnik (SecurityConfig), pa se uvijek veže za njegov nalog. */
 	@Transactional
 	public PrijavaProblemaOdgovor prijavi(Integer korisnikId,PrijavaProblemaZahtjev zahtjev)
 	{
@@ -54,24 +55,12 @@ public class ProblemService {
 	    problem.setOpis(opis);
 	    problem.setStatus(StatusProblema.UNPROCESSED);
 	    problem.setVrijeme(LocalDateTime.now(clock));
-	    problem.setPrijavio(pronadjiPrijavio(korisnikId));
+	    problem.setPrijavio(nalogRepository.getReferenceById(korisnikId));
 
 	    Problem sacuvan = problemRepository.save(problem);
 	    return new PrijavaProblemaOdgovor(sacuvan.getId(), sacuvan.getStatus(),"Problem je uspjesno prijavljen");
 	}
-	
-	
-	
-	
-	private Nalog pronadjiPrijavio(Integer korisnikId)
-	{
-		if(korisnikId==null)
-		{
-			return null;
-		}
-		return nalogRepository.findById(korisnikId).orElse(null);
-	}
-	
+
 	private String obavezno(String vrijednost, String naziv,int maxDuzina)
 	{
 		String ocisceno= vrijednost==null?"": vrijednost.trim();
