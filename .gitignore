@@ -5,9 +5,8 @@ mobile/.expo/
 dist/
 npm-debug.log*
 yarn-debug.log*
-.idea/caches/
-.idea/deviceManager.xml
-.idea/workspace.xml
+# Podesavanja IntelliJ IDEA (licna za svakog clana tima)
+.idea/
 # Lokalne env varijable (sablon je mobile/.env.example)
 mobile/.env
 # Slike objava koje backend čuva lokalno (pumpd.slike.folder)
