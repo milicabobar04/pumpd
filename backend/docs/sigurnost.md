@@ -44,8 +44,8 @@ prate polje „Pristup“ iz API ugovora.
   pa se bez tokena ne može ni ispitivati koje rute postoje.
 - Pogrešna uloga dobija **403**, a zahtjev bez tokena **401**, uz poruku u JSON obliku.
 - Pored uloge, servisi provjeravaju i **vlasništvo**: plan treninga mijenja samo njegov vlasnik,
-  objavu briše samo njen autor, termin mijenja samo trener koji ga je napravio, zahtjev za
-  prijavu na termin obrađuje samo trener tog termina. Tuđi resurs daje 403 ili 404, kao što
+  objavu briše samo njen autor, termin i program mijenja i ukida samo trener koji ga je napravio, zahtjev za
+  prijavu na termin ili program obrađuje samo trener te grupe. Tuđi resurs daje 403 ili 404, kao što
   ugovor propisuje.
 
 ## 4. Zaštita podataka i ulaza
@@ -89,7 +89,7 @@ ide u git.
 
 | Test | Šta dokazuje |
 |---|---|
-| `PristupPoUlogamaIntegracioniTest` | **Za svih 69 ruta** iz `openapi.yaml` i svaku ulogu: dozvoljena uloga prolazi, zabranjena dobija 403, bez tokena 401 (osim javnih ruta). Ukupno 345 provjera nad pravim serverom i bazom. Test pada i ako se pojavi ruta bez upisanog pristupa. Odjavljen token, lažni token i token potpisan drugim ključem daju 401. |
+| `PristupPoUlogamaIntegracioniTest` | **Za svih 75 ruta** iz `openapi.yaml` i svaku ulogu: dozvoljena uloga prolazi, zabranjena dobija 403, bez tokena 401 (osim javnih ruta). Ukupno 375 provjera nad pravim serverom i bazom. Test pada i ako se pojavi ruta bez upisanog pristupa. Odjavljen token, lažni token i token potpisan drugim ključem daju 401. |
 | `LozinkeIntegracioniTest` | Sve lozinke u bazi su BCrypt heš (cijena ≥ 10); nova i promijenjena lozinka se ne čuvaju kao tekst; ista lozinka daje različite heševe; 13 stvarnih odgovora sa podacima korisnika ne sadrži heš. |
 | `OdgovoriBezLozinkiTest` | Nijedna ruta ne vraća entitet niti polje sa lozinkom (provjera svih kontrolera). |
 | `ProdukcijskaProvjeraTest` | U profilu `prod` server se bez postavki ne pokreće; razvojni, kratak ili neispravan ključ i relativna putanja za slike se odbijaju. |

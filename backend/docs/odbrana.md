@@ -66,9 +66,10 @@ curl http://localhost:8080/api/gym/info
 docker compose logs -f backend      # logovi; treba da piše: The following 2 profiles are active: "prod", "demo"
 ```
 
-Demo podaci su relativni u odnosu na dan kada se baza napravi (termini dvije sedmice unazad i
-unaprijed, dolasci u posljednjih 30 dana, članarine koje ističu za nekoliko dana). Zato je najbolje
-bazu napraviti iznova dan ili dva prije odbrane (odjeljak 6, `down -v`).
+Demo podaci su relativni u odnosu na dan kada se baza napravi (jednokratni termini dvije sedmice
+unazad i unaprijed, programi od dvije sedmice unazad do osam sedmica unaprijed, dolasci u
+posljednjih 30 dana, članarine koje ističu za nekoliko dana). Zato je najbolje bazu napraviti
+iznova dan ili dva prije odbrane (odjeljak 6, `down -v`).
 
 ## 4. Mreža i telefoni
 
@@ -108,9 +109,9 @@ podacima, pogodni za prikaz scenarija:
 | Uloga | Email | Šta se na njemu vidi |
 |---|---|---|
 | trener | `nikola.jovanovic@pumpd.local` | snaga; pratioci, recenzije, plan „Početni plan snage“ |
-| trener | `maja.ilic@pumpd.local` | joga; termin **večeras u 20:00**, zahtjevi za prijavu na termine, Borisov zahtjev za praćenje |
+| trener | `maja.ilic@pumpd.local` | joga; termin **večeras u 20:00**, zahtjevi za prijavu na termine, Borisov zahtjev za praćenje; **Joga program** (ponedjeljak i srijeda u 12:30) sa tri prijavljena člana i jednim zahtjevom na čekanju |
 | trener | `stefan.maric@pumpd.local` | CrossFit; termin **večeras u 20:30** |
-| trener | `jelena.savic@pumpd.local` | pilates |
+| trener | `jelena.savic@pumpd.local` | pilates; **Pilates program** (utorak i četvrtak u 12:30) sa tri prijavljena člana i jednim zahtjevom na čekanju |
 | član | `ana.kovacevic@pumpd.local` | aktivna članarina sa QR kodom, sopstveni plan, feed, sačuvane objave, istorija treninga |
 | član | `luka.babic@pumpd.local`, `dario.popovic@pumpd.local` | trenutno u teretani (zauzetost), izlazak na recepciji |
 | član | `lana.tomic@pumpd.local` | članarina **ističe danas** (još aktivna) |
@@ -142,7 +143,7 @@ Na **istom laptopu**, sa **istim telefonima** i hotspotom koji će se koristiti 
 - [ ] `docker compose up -d --build` prolazi, a u logu su profili `prod` i `demo`
 - [ ] sa telefona se otvara `http://IP_LAPTOPA:8080/api/gym/info`
 - [ ] prijava u aplikaciji za svaku ulogu (admin, radnik, trener, član)
-- [ ] glavni scenariji po ulogama (članarina i QR kod, ulazak i izlazak, praćenje trenera, objava sa slikom, prijava na termin i prihvatanje, istorija treninga)
+- [ ] glavni scenariji po ulogama (članarina sa tierom i QR kod, ulazak i izlazak, praćenje trenera, objava sa slikom, prijava na termin i prihvatanje, prijava na program, istorija treninga)
 - [ ] gašenje i ponovno pokretanje laptopa, pa `docker compose up -d`: podaci i slike su tu
 - [ ] po potrebi `docker compose down -v` da odbrana počne sa čistim demo podacima
 
