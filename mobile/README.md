@@ -44,8 +44,9 @@ Android emulator: u terminalu sa Expom pritisnuti `a`.
 - Ako prijava vrati `mustChangePassword: true`, korisnik vidi samo ekran promjene lozinke
   dok je ne promijeni (`PUT /users/my-password`).
 
-Nalozi za testiranje su u `backend/src/main/resources/db/seed/seed_test_podaci.sql`
-(`admin@`, `radnik@`, `trener1@`, `clan1@pumpd.local`).
+Nalozi za testiranje (`admin@`, `radnik@`, `trener1@`, `clan1@pumpd.local`, lozinka `pumpd123`)
+prave se migracijom `backend/src/main/resources/db/migration/V4__seed_test_podaci.sql`.
+Spisak svih demo naloga je u `backend/docs/odbrana.md`, odjeljak 5.
 
 ## Struktura
 
