@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
-import { Button, ConfirmDialog, EmptyState, ErrorMessage } from '../../components';
+import { Button, ConfirmDialog, EmptyState, ErrorMessage, FormField } from '../../components';
 import { theme } from '../../theme';
-import { getWorker, deleteWorker } from '../../services/workersAdminService';
+import { getWorker, updateWorker, deleteWorker } from '../../services/workersAdminService';
+import { validateName, validateEmail, onlyErrors, MAX_NAME, MAX_EMAIL } from '../../utils/validation';
 
 const { colors, spacing, borderRadius, typography } = theme;
 const MAX_FONT_SCALE = 1.3;
@@ -25,6 +26,11 @@ export default function WorkerDetailsScreen({ navigation, route }) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
+  const [form, setForm] = useState(null); // != null: otvorena izmjena
+  const [formErrors, setFormErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+
   const load = useCallback(async () => {
     setLoadError(null);
     try {
@@ -40,6 +46,40 @@ export default function WorkerDetailsScreen({ navigation, route }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  const startEdit = () => {
+    setForm({ name: worker.name, surname: worker.surname, email: worker.email });
+    setFormErrors({});
+    setSaveError(null);
+  };
+
+  const setField = (key) => (value) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    setFormErrors((e) => ({ ...e, [key]: undefined }));
+  };
+
+  const save = async () => {
+    const found = onlyErrors({
+      name: validateName(form.name, 'Ime'),
+      surname: validateName(form.surname, 'Prezime'),
+      email: validateEmail(form.email),
+    });
+    setFormErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    const data = { name: form.name.trim(), surname: form.surname.trim(), email: form.email.trim() };
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateWorker(workerId, data);
+      setWorker((w) => ({ ...w, ...data }));
+      setForm(null);
+    } catch (e) {
+      setSaveError(e); // 409: email već koristi drugi nalog
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const remove = async () => {
     setDeleting(true);
@@ -90,15 +130,32 @@ export default function WorkerDetailsScreen({ navigation, route }) {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
           {fullName}
         </Text>
-        <View style={styles.card}>
-          <InfoRow label="Email" value={worker.email} />
-        </View>
-        <ErrorMessage error={deleteError} inline />
-        <Button title="Ukloni radnika" variant="danger" onPress={() => setConfirmOpen(true)} style={styles.deleteButton} />
+        {form ? (
+          <>
+            <FormField label="Ime" value={form.name} onChangeText={setField('name')} error={formErrors.name}
+              editable={!saving} maxLength={MAX_NAME} />
+            <FormField label="Prezime" value={form.surname} onChangeText={setField('surname')} error={formErrors.surname}
+              editable={!saving} maxLength={MAX_NAME} />
+            <FormField label="Email" value={form.email} onChangeText={setField('email')} error={formErrors.email}
+              editable={!saving} maxLength={MAX_EMAIL} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+            <ErrorMessage error={saveError} inline />
+            <Button title="Sačuvaj" variant="confirm" onPress={save} loading={saving} />
+            <Button title="Odustani" variant="secondary" onPress={() => setForm(null)} disabled={saving} />
+          </>
+        ) : (
+          <>
+            <View style={styles.card}>
+              <InfoRow label="Email" value={worker.email} />
+            </View>
+            <ErrorMessage error={deleteError} inline />
+            <Button title="Uredi podatke" variant="action" onPress={startEdit} style={styles.deleteButton} />
+            <Button title="Ukloni radnika" variant="danger" onPress={() => setConfirmOpen(true)} style={styles.deleteButton} />
+          </>
+        )}
       </ScrollView>
 
       <ConfirmDialog

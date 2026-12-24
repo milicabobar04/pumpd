@@ -13,9 +13,11 @@ const Stack = createNativeStackNavigator();
 
 
 const WORKER_MENU = [
+  { label: 'Evidencija dolaska', screen: 'WorkerScanQr', icon: 'qr-code-outline' },
   { label: 'Pregled svih članova', screen: 'WorkerMembers', icon: 'account-group', iconSet: 'mci' },
   { label: 'Pregled članarine', screen: 'WorkerMembership', icon: 'create-outline', boxed: true },
   { label: 'Pregled grupa', screen: 'WorkerGroups', icon: 'account-group', iconSet: 'mci' },
+  { label: 'Prijavi problem', screen: 'ReportIssue', icon: 'alert-circle-outline' },
 ];
 
 const WorkerHomeScreen = ({ navigation }) => (

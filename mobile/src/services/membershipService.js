@@ -5,6 +5,12 @@ export async function getMyMembership() {
   return response.data;
 }
 
+// -> [{ tierId, name, price, studentPrice }], od najjeftinijeg; cijene su mjesečne
+export async function getMembershipTiers() {
+  const response = await apiClient.get('/membership-tiers');
+  return Array.isArray(response.data) ? response.data : [];
+}
+
 export async function getMemberMembership(memberId) {
   const response = await apiClient.get(`/worker/members/${memberId}/membership`);
   return response.data;

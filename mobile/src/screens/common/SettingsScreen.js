@@ -45,8 +45,6 @@ function validate({ oldPassword, newPassword, confirmPassword }) {
 }
 
 export default function SettingsScreen() {
-  // mustChangePassword: korisnik je prijavljen privremenom lozinkom i RootNavigator
-  // ga drži na ovom ekranu dok je ne promijeni.
   const { mustChangePassword, markPasswordChanged } = useAuth();
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState(null);
@@ -77,7 +75,6 @@ export default function SettingsScreen() {
       const result = await changePassword(form.oldPassword, form.newPassword);
       setForm(EMPTY_FORM);
       setSuccess(result?.message || SUCCESS_FALLBACK);
-      // Privremena lozinka je zamijenjena: RootNavigator sada pušta korisnika u njegov dio.
       if (mustChangePassword) await markPasswordChanged();
     } catch (e) {
       setError(e);

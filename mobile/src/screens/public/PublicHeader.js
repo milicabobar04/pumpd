@@ -13,7 +13,6 @@ export default function PublicHeader({ onBack }) {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.px8 }]}>
-      {/* Lijeva i desna strana imaju istu širinu, pa je logo tačno u sredini (kao u AppHeader) */}
       <View style={styles.side}>
         <Pressable
           onPress={onBack}

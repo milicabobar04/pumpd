@@ -10,12 +10,6 @@ const ICON_SETS = { ion: Ionicons, mci: MaterialCommunityIcons };
 const ICON_SIZE = 64;
 const BOX_SIZE = 72;
 
-// Početni ekran radnika i administratora iz Figme:
-// velika zelena ikona, ispod nje dugme koje otvara dio aplikacije.
-//
-// items: [{ label, screen, icon, iconSet: 'ion' | 'mci', boxed }]
-//   screen - ime ekrana u istom stacku (navigation.navigate(screen))
-//   boxed  - ikona u tamnom kvadratu (kao "Uređivanje informacija" u Figmi)
 export default function MenuScreen({ navigation, items }) {
   return (
     <ScrollView

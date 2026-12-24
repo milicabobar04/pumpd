@@ -12,8 +12,6 @@ import {
 
 const { colors, spacing, typography } = theme;
 
-// Privremeni ekran za razvoj: prikazuje sve zajedničke komponente.
-// Ne ide u navigaciju za korisnike.
 export default function ComponentsDemo() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

@@ -13,9 +13,9 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   Button,
   ConfirmDialog,
+  DateTimeField,
   EmptyState,
   ErrorMessage,
-  FormField,
   getErrorMessage,
 } from '../../components';
 import { theme } from '../../theme';
@@ -30,7 +30,6 @@ import {
   formatDate,
   formatDateTime,
   nowLocalDateTime,
-  parseDate,
   todayIso,
 } from '../../utils/date';
 
@@ -175,6 +174,9 @@ function SessionCard({ session, now, busy, notice, onEnroll, onWithdraw, onLeave
         </Text>
         <InfoRow icon="person-outline" text={session.trainerName} />
         <InfoRow icon="calendar-outline" text={formatDateTime(session.startTime)} />
+        {session.isProgram ? (
+          <InfoRow icon="repeat-outline" text="Program: prijava važi za sve termine" color={colors.primary} />
+        ) : null}
         <View style={styles.infoLine}>
           <InfoRow icon="hourglass-outline" text={`${session.durationMinutes} min`} />
           <InfoRow
@@ -210,8 +212,6 @@ export default function GroupTrainingsScreen() {
   const [trainersError, setTrainersError] = useState(null);
   const [date, setDate] = useState(null);
   const [trainerId, setTrainerId] = useState(null);
-  const [customDate, setCustomDate] = useState('');
-  const [customDateError, setCustomDateError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
@@ -282,36 +282,15 @@ export default function GroupTrainingsScreen() {
     setTrainerId(nextTrainer);
   };
 
-  const clearCustomDate = () => {
-    setCustomDate('');
-    setCustomDateError(null);
-  };
-
-  const applyCustomDate = () => {
-    const text = customDate.trim();
-    if (!text) {
-      setCustomDateError(null);
-      return;
-    }
-    const iso = parseDate(text);
-    if (!iso) {
-      setCustomDateError('Unesite ispravan datum u obliku dd.mm.gggg.');
-      return;
-    }
-    setCustomDateError(null);
-    changeFilter({ date: iso });
-  };
-
   const resetFilters = () => {
-    clearCustomDate();
     changeFilter({ date: null, trainerId: null });
   };
 
   const setNotice = (sessionId, notice) => setNotices((n) => ({ ...n, [sessionId]: notice }));
 
-  const updateSession = (sessionId, patch) =>
+  const updateGroup = (groupId, patch) =>
     setSessions((list) =>
-      list ? list.map((s) => (s.sessionId === sessionId ? { ...s, ...patch } : s)) : list,
+      list ? list.map((s) => (s.groupId === groupId ? { ...s, ...patch } : s)) : list,
     );
 
   const handleActionError = async (sessionId, e) => {
@@ -330,7 +309,7 @@ export default function GroupTrainingsScreen() {
     setNotice(session.sessionId, null);
     try {
       const result = await requestEnrollment(session.sessionId);
-      updateSession(session.sessionId, { enrollmentStatus: 'PENDING' });
+      updateGroup(session.groupId, { enrollmentStatus: 'PENDING' });
       setNotice(session.sessionId, {
         type: 'success',
         text: result.message || 'Zahtjev za prijavu je poslat.',
@@ -350,7 +329,7 @@ export default function GroupTrainingsScreen() {
     setNotice(session.sessionId, null);
     try {
       const result = await cancelEnrollment(session.sessionId);
-      updateSession(session.sessionId, {
+      updateGroup(session.groupId, {
         enrollmentStatus: 'NONE',
         enrolledCount: leaving
           ? Math.max(0, (session.enrolledCount ?? 1) - 1)
@@ -387,41 +366,20 @@ export default function GroupTrainingsScreen() {
         <FilterChip
           label="Svi"
           selected={date === null}
-          onPress={() => {
-            clearCustomDate();
-            changeFilter({ date: null });
-          }}
+          onPress={() => changeFilter({ date: null })}
         />
         {quickDays.map((iso) => (
           <FilterChip
             key={iso}
             label={dayLabel(iso, today)}
             selected={date === iso}
-            onPress={() => {
-              clearCustomDate();
-              changeFilter({ date: iso });
-            }}
+            onPress={() => changeFilter({ date: iso })}
           />
         ))}
       </ScrollView>
 
-      <View style={styles.customDate}>
-        <FormField
-          label="Drugi datum"
-          placeholder="dd.mm.gggg."
-          value={customDate}
-          onChangeText={(text) => {
-            setCustomDate(text);
-            if (customDateError) setCustomDateError(null);
-          }}
-          keyboardType="numbers-and-punctuation"
-          returnKeyType="search"
-          onSubmitEditing={applyCustomDate}
-          style={styles.customDateField}
-        />
-        <Button title="Prikaži" variant="confirm" onPress={applyCustomDate} />
-      </View>
-      {customDateError ? <ErrorMessage message={customDateError} inline /> : null}
+      <DateTimeField label="Drugi datum" value={date} minimumDate={today}
+        onChange={(iso) => changeFilter({ date: iso })} onClear={() => changeFilter({ date: null })} />
 
       <Text style={styles.filterLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>
         Trener
@@ -458,7 +416,6 @@ export default function GroupTrainingsScreen() {
         {selectedTrainer ? ` · ${selectedTrainer.name} ${selectedTrainer.surname}` : ''}
       </Text>
 
-      {/* Greška pri osvježavanju kad je lista već prikazana */}
       {error && sessions && !loading ? <ErrorMessage error={error} inline /> : null}
     </View>
   );
@@ -535,9 +492,11 @@ export default function GroupTrainingsScreen() {
 
       <ConfirmDialog
         visible={!!confirm}
-        title={isLeave ? 'Odjava sa termina' : 'Povlačenje zahtjeva'}
+        title={isLeave ? 'Odjava' : 'Povlačenje zahtjeva'}
         message={
-          isLeave
+          isLeave && confirmSession?.isProgram
+            ? `Da li ste sigurni da želite da se odjavite sa cijelog programa "${confirmSession.name}"? Gubite mjesto na svim budućim terminima.`
+            : isLeave
             ? `Da li ste sigurni da želite da se odjavite sa termina ${confirmWhen}? Vaše mjesto će biti oslobođeno.`
             : `Da li želite da povučete zahtjev za prijavu na termin ${confirmWhen}?`
         }
@@ -561,8 +520,6 @@ const styles = StyleSheet.create({
   chipRow: { gap: spacing.px8, paddingVertical: spacing.px4 },
   chip: { minHeight: 32, paddingHorizontal: spacing.px12 },
   chipText: { fontSize: 15 },
-  customDate: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.px8 },
-  customDateField: { flex: 1 },
   summary: { ...typography.body, color: colors.textSecondary, marginTop: spacing.px4 },
 
   card: {

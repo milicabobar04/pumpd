@@ -33,7 +33,7 @@ export default function AddGroupMemberScreen({ navigation, route }) {
     setError(null);
     try {
       await addGroupMember(group.groupId, member.memberId);
-      navigation.goBack(); // GroupMembersScreen se osvježi kroz useFocusEffect
+      navigation.goBack(); 
     } catch (e) {
       const message = getErrorMessage(e);
       if (e.response?.status === 409 && /vec u grupi|već u grupi/i.test(message)) {

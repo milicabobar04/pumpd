@@ -39,6 +39,8 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Postavi JWT_SECRET u .env (openssl rand -base64 32)}
+      # Koliko dugo korisnik ostaje prijavljen (P30D = 30 dana, PT8H = 8 sati).
+      JWT_TRAJANJE: ${JWT_TRAJANJE:-P30D}
       SLIKE_FOLDER: /var/pumpd/slike
       # Ista vremenska zona kao baza: termini, dolasci i obavještenja koriste lokalno vrijeme.
       TZ: ${TZ:-Europe/Sarajevo}

@@ -19,12 +19,9 @@ const FALLBACK_MESSAGES = {
 };
 const GONE_MESSAGE = 'Zahtjev više nije dostupan. Lista je osvježena.';
 
-// Stanje i akcije za zahtjeve za praćenje trenera (SU-32, SU-33).
-// enabled = false (sve uloge osim TRAINER): ništa se ne učitava, reload/refresh odmah završavaju.
 export function useFollowRequests(enabled) {
   const [requests, setRequests] = useState(null);
   const [loadError, setLoadError] = useState(null);
-  // { requestId, status } zahtjeva koji se upravo šalje; dok traje, ostala dugmad su ugašena
   const [pending, setPending] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -39,7 +36,6 @@ export function useFollowRequests(enabled) {
     }
   }, [enabled]);
 
-  // Povlačenje nadolje: brišu se stare poruke pa se lista ponovo učita
   const refresh = useCallback(async () => {
     setNotice(null);
     setActionError(null);
@@ -57,7 +53,6 @@ export function useFollowRequests(enabled) {
     } catch (e) {
       const code = e.response?.status;
       if (code === 404 || code === 409) {
-        // 404: član je povukao zahtjev ili je obrisan; 409: zahtjev je već obrađen
         setNotice(e.response?.data?.message || GONE_MESSAGE);
         await reload();
       } else {
@@ -105,12 +100,9 @@ const RequestCard = ({ request, busyStatus, disabled, onRespond }) => (
   </View>
 );
 
-// Da li sekcija ima šta da prikaže. Bez zahtjeva, poruka i grešaka sekcija se sakriva.
 export const hasFollowRequestsContent = ({ requests, loadError, actionError, notice }) =>
   (requests?.length ?? 0) > 0 || !!loadError || !!actionError || !!notice;
 
-// Sekcija "Zahtjevi za praćenje" na vrhu ekrana obavještenja (samo TRAINER).
-// state: rezultat useFollowRequests()
 export const FollowRequestsSection = ({ state, style }) => {
   const { requests, loadError, pending, actionError, notice, respond } = state;
   if (!hasFollowRequestsContent(state)) return null;

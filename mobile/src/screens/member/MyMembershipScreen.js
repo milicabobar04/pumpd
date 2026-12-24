@@ -1,18 +1,24 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, Image, ScrollView, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { EmptyState, ErrorMessage } from '../../components';
+import { Button, EmptyState, ErrorMessage } from '../../components';
+import { useAuth } from '../../context/AuthContext';
 import { theme } from '../../theme';
 import { getMyMembership } from '../../services/membershipService';
-import { formatDate } from '../../utils/date';
+import { loadMembershipCache, saveMembershipCache, saveQrToGallery } from '../../services/membershipCache';
+import { formatDate, todayIso } from '../../utils/date';
 
 const { colors, spacing, borderRadius, typography } = theme;
 const MAX_FONT_SCALE = 1.3;
 const QR_SIZE = 240;
 
 export default function MyMembershipScreen() {
+  const { user } = useAuth();
   const [membership, setMembership] = useState(null);
-  const [missing, setMissing] = useState(false); // 404: nema članarinu
+  const [offline, setOffline] = useState(false); 
+  const [savingQr, setSavingQr] = useState(false);
+  const [qrNotice, setQrNotice] = useState(null);
+  const [missing, setMissing] = useState(false); 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
@@ -20,15 +26,22 @@ export default function MyMembershipScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setMembership(await getMyMembership());
+      const data = await getMyMembership();
+      setMembership(data);
       setMissing(false);
+      setOffline(false);
+      await saveMembershipCache(user.id, data);
     } catch (e) {
-      if (e.response?.status === 404) setMissing(true);
+      const saved = e.response ? null : await loadMembershipCache(user.id);
+      if (saved) {
+        setMembership({ ...saved, isActive: saved.validUntil >= todayIso() });
+        setOffline(true);
+      } else if (e.response?.status === 404) setMissing(true);
       else setError(e);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -40,6 +53,19 @@ export default function MyMembershipScreen() {
     setRefreshing(true);
     await load();
     setRefreshing(false);
+  };
+
+  const saveQr = async () => {
+    setSavingQr(true);
+    setQrNotice(null);
+    try {
+      const saved = await saveQrToGallery(membership.qrCodeUrl);
+      setQrNotice(saved ? 'QR kod je sačuvan u galeriju.' : 'Dozvolite pristup galeriji u podešavanjima telefona.');
+    } catch {
+      setQrNotice('QR kod nije sačuvan. Pokušajte ponovo.');
+    } finally {
+      setSavingQr(false);
+    }
   };
 
   if (loading) {
@@ -90,7 +116,21 @@ export default function MyMembershipScreen() {
               : 'Ulazak nije dozvoljen dok ne produžite članarinu na recepciji.'}
           </Text>
 
+          <Button title="Sačuvaj kao sliku" variant="secondary" onPress={saveQr} loading={savingQr} />
+          {qrNotice ? <Text style={styles.hint} maxFontSizeMultiplier={MAX_FONT_SCALE}>{qrNotice}</Text> : null}
+          {offline ? (
+            <Text style={styles.hint} maxFontSizeMultiplier={MAX_FONT_SCALE}>Nema interneta. Prikazani su zadnji sačuvani podaci.</Text>
+          ) : null}
+
           <View style={styles.card}>
+            {membership.tierName ? (
+              <>
+                <Text style={styles.rowLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>Članarina</Text>
+                <Text style={styles.rowValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                  {membership.tierName} · {membership.isStudent ? 'studentska' : 'klasična'}
+                </Text>
+              </>
+            ) : null}
             <Text style={styles.rowLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>Datum uplate</Text>
             <Text style={styles.rowValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>{formatDate(membership.paymentDate)}</Text>
             <Text style={styles.rowLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>Cijena</Text>

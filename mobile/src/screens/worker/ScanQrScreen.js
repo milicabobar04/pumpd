@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button, ErrorMessage, FormField } from '../../components';
 import { theme } from '../../theme';
 import { registerEntry, registerExit } from '../../services/attendanceService';
+import { validateEmail } from '../../utils/validation';
 
 const { colors, spacing, borderRadius, typography } = theme;
 const MAX_FONT_SCALE = 1.3;
@@ -19,10 +20,12 @@ const MODES = {
 // '2026-11-21T15:45' -> '15:45'
 const formatTime = (value) => (value ? String(value).slice(11, 16) : '');
 
-function resultFromError(e, mode) {
+function resultFromError(e, mode, byEmail) {
   const status = e.response?.status;
   if (status === 404) {
-    return { ok: false, title: 'Nepoznat QR kod', message: 'Ovaj kod ne pripada nijednom članu.' };
+    return byEmail
+      ? { ok: false, title: 'Nepoznat email', message: 'Ovaj email ne pripada nijednom članu.' }
+      : { ok: false, title: 'Nepoznat QR kod', message: 'Ovaj kod ne pripada nijednom članu.' };
   }
   if (status === 409) {
     return mode === 'entry'
@@ -37,20 +40,21 @@ export default function ScanQrScreen() {
   const isFocused = useIsFocused();
 
   const [mode, setMode] = useState('entry');
-  const [manualCode, setManualCode] = useState('');
+  const [email, setEmail] = useState('');
+  const [emailError, setEmailError] = useState(null);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null); // { ok, title, message }
   const [error, setError] = useState(null);
   const locked = useRef(false);
 
-  const submit = async (code) => {
-    const qrCode = String(code ?? '').trim();
-    if (!qrCode || locked.current) return;
+  // member: { qrCode } sa kamere ili { email } iz polja
+  const submit = async (member) => {
+    if (locked.current) return;
     locked.current = true;
     setSending(true);
     setError(null);
     try {
-      const data = await MODES[mode].send(qrCode);
+      const data = await MODES[mode].send(member);
       if (mode === 'entry') {
         setResult({
           ok: data.isAllowed,
@@ -61,7 +65,7 @@ export default function ScanQrScreen() {
         setResult({ ok: true, title: data.memberName, message: `Izlazak je evidentiran u ${formatTime(data.exitTime)}.` });
       }
     } catch (e) {
-      const known = resultFromError(e, mode);
+      const known = resultFromError(e, mode, !!member.email);
       if (known) {
         setResult(known);
       } else {
@@ -73,9 +77,16 @@ export default function ScanQrScreen() {
     }
   };
 
+  const submitEmail = () => {
+    const found = validateEmail(email);
+    setEmailError(found ?? null);
+    if (!found) submit({ email: email.trim() });
+  };
+
   const next = () => {
     setResult(null);
-    setManualCode('');
+    setEmail('');
+    setEmailError(null);
     setError(null);
     locked.current = false;
   };
@@ -119,7 +130,7 @@ export default function ScanQrScreen() {
             style={StyleSheet.absoluteFill}
             facing="back"
             barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={sending ? undefined : ({ data }) => submit(data)}
+            onBarcodeScanned={sending ? undefined : ({ data }) => submit({ qrCode: data })}
           />
         ) : null}
         {sending ? <ActivityIndicator size="large" color={colors.primary} /> : null}
@@ -140,22 +151,24 @@ export default function ScanQrScreen() {
       <ErrorMessage error={error} inline />
 
       <FormField
-        label="Ili unesite kod ručno"
-        placeholder="npr. SEED-QR-CLAN1"
-        value={manualCode}
-        onChangeText={setManualCode}
-        autoCapitalize="characters"
+        label="Ili unesite email člana"
+        placeholder="ime@primjer.com"
+        value={email}
+        onChangeText={(text) => { setEmail(text); setEmailError(null); }}
+        error={emailError}
+        keyboardType="email-address"
+        autoCapitalize="none"
         autoCorrect={false}
         editable={!sending && !result}
         returnKeyType="send"
-        onSubmitEditing={() => submit(manualCode)}
+        onSubmitEditing={submitEmail}
       />
       <Button
         title={`Evidentiraj ${MODES[mode].label.toLowerCase()}`}
         variant="action"
-        onPress={() => submit(manualCode)}
+        onPress={submitEmail}
         loading={sending}
-        disabled={!manualCode.trim() || !!result}
+        disabled={!email.trim() || !!result}
         style={styles.centerButton}
       />
     </ScrollView>

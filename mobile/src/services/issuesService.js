@@ -5,8 +5,13 @@ export const ISSUE_STATUSES = ['UNPROCESSED', 'IN_PROGRESS', 'PROCESSED'];
 
 // 4.2 GET /api/admin/issues  (SU-59)
 // -> [{ issueId, title, description, status, reportDate }], najnoviji prvi; prazan niz ako nema problema
-export async function getAdminIssues() {
-  const response = await apiClient.get('/admin/issues');
+// Filteri su neobavezni: status, from i to ('gggg-mm-dd', oba dana uključena)
+export async function getAdminIssues({ status, from, to } = {}) {
+  const params = {};
+  if (status) params.status = status;
+  if (from) params.from = from;
+  if (to) params.to = to;
+  const response = await apiClient.get('/admin/issues', { params });
   return Array.isArray(response.data) ? response.data : [];
 }
 

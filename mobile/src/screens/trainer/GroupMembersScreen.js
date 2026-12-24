@@ -91,6 +91,14 @@ export default function GroupMembersScreen({ navigation, route }) {
             onPress={() => navigation.navigate('TrainerGroupRequests', { sessionId: group.sessionId })}
             style={styles.centerButton}
           />
+          {group.isProgram ? (
+            <Button
+              title="Uredi program"
+              variant="secondary"
+              onPress={() => navigation.navigate('TrainerProgramEdit', { programId: group.groupId })}
+              style={styles.centerButton}
+            />
+          ) : null}
         </>
       )}
       {error && members ? <ErrorMessage error={error} inline /> : null}

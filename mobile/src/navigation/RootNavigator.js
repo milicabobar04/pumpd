@@ -38,28 +38,18 @@ const innerScreenOptions = {
   header: ({ navigation }) => <AppHeader navigation={navigation} showBack />,
 };
 
-// Ekran obavezne promjene privremene lozinke: header bez nazad, zvonca i zupčanika,
-// jer korisnik ne smije dalje dok ne promijeni lozinku. Odjava ostaje.
+
 const forcedPasswordOptions = {
   headerShown: true,
   header: ({ navigation }) => <AppHeader navigation={navigation} minimal />,
 };
 
-// Bira šta se prikazuje na osnovu stanja iz AuthContext-a. Ekrani se ne mijenjaju
-// sa navigation.navigate(...) poslije prijave ili odjave: kad se promijeni isSignedIn,
-// role ili mustChangePassword, ovdje se renderuje drugi skup ekrana
-// (preporučeni "auth flow" iz React Navigation dokumentacije).
-//
-//   1. isRestoring          -> spinner dok se čita sesija sa uređaja
-//   2. nije prijavljen      -> AuthStack (prijava, informacije, prijava problema)
-//   3. mustChangePassword   -> samo ekran promjene lozinke
-//   4. prijavljen           -> dio aplikacije za ulogu + zajednički unutrašnji ekrani
+
 export default function RootNavigator() {
   const { isSignedIn, isRestoring, role, mustChangePassword, signOut } = useAuth();
   const RoleTabs = ROLE_NAVIGATORS[role];
 
-  // Prijavljen, ali uloga nije jedna od četiri poznate (pokvaren zapis ili izmjena ugovora):
-  // briše se sesija, inače bi korisnik ostao zaglavljen bez ijednog ekrana.
+
   const unknownRole = isSignedIn && !RoleTabs;
   useEffect(() => {
     if (unknownRole) {
@@ -102,10 +92,6 @@ export default function RootNavigator() {
                 <Stack.Screen name="MyMembership" component={MyMembershipScreen} options={{ title: 'Moja članarina' }} />
                 <Stack.Screen name="GymOccupancy" component={GymOccupancyScreen} options={{ title: 'Zauzetost teretane' }} />
                 <Stack.Screen name="SavedPosts" component={SavedPostsScreen} options={{ title: 'Sačuvane objave' }} />
-                {/* Profil trenera otvoren sa objave (Početna, Sačuvane objave): ide iznad tog ekrana, pa ga
-                    strelica nazad vraća tamo. Imena su ista kao u MemberTrainersStack: navigate() bira najbliži
-                    navigator koji ima ekran, pa pretraga trenera i dalje koristi svoj stack, a ekrani profila
-                    (navigate('MemberTrainerReview'), popTo('MemberTrainerProfile')) rade bez izmjena u oba slučaja. */}
                 <Stack.Screen name="MemberTrainerProfile" component={TrainerProfileScreen} options={{ title: 'Profil trenera' }} />
                 <Stack.Screen name="MemberTrainerReview" component={TrainerReviewScreen} options={{ title: 'Recenzija' }} />
               </>
@@ -116,8 +102,6 @@ export default function RootNavigator() {
                 <Stack.Screen name="TrainerReviews" component={TrainerReviewsScreen} options={{ title: 'Moje recenzije' }} />
                 <Stack.Screen name="TrainerPosts" component={TrainerPostsScreen} options={{ title: 'Moje objave' }} />
                 <Stack.Screen name="TrainerPostForm" component={TrainerPostFormScreen} options={{ title: 'Nova objava' }} />
-                {/* Zahtjevi za grupne treninge (SU-41, SU-42). Opcioni param { sessionId } filtrira na jedan termin,
-                    pa ga raspored/grupe (tabovi "Raspored" i "Moje grupe") mogu otvoriti sa navigate('TrainerGroupRequests', { sessionId }). */}
                 <Stack.Screen name="TrainerGroupRequests" component={TrainerGroupRequestsScreen} options={{ title: 'Zahtjevi za grupne treninge' }} />
               </>
             ) : null}

@@ -123,12 +123,6 @@ export default function LoginScreen({ navigation }) {
             onPress={() => navigation.navigate('GymInfo')}
             disabled={submitting}
           />
-          <Button
-            title="Prijavite problem"
-            variant="textLink"
-            onPress={() => navigation.navigate('ReportIssue')}
-            disabled={submitting}
-          />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

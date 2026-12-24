@@ -18,6 +18,12 @@ export async function addWorker(data) {
   return response.data;
 }
 
+// 12.9 PUT /api/admin/workers/{workerId}  { name, surname, email } -> { message }; 409 email zauzet
+export async function updateWorker(workerId, data) {
+  const response = await apiClient.put(`/admin/workers/${workerId}`, data);
+  return response.data;
+}
+
 // 12.8 DELETE /api/admin/workers/{workerId}  -> { message }
 export async function deleteWorker(workerId) {
   const response = await apiClient.delete(`/admin/workers/${workerId}`);

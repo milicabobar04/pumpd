@@ -34,8 +34,12 @@ function validate(form) {
   };
   form.exercises.forEach((ex) => {
     errors[`${ex.key}.name`] = requiredName(ex.name, 'Naziv vježbe');
-    errors[`${ex.key}.numSets`] = requiredInt(ex.numSets, 'Broj serija', 1, 100);
-    errors[`${ex.key}.numRepetitions`] = requiredInt(ex.numRepetitions, 'Broj ponavljanja', 1, 1000);
+    if (ex.isCardio) {
+      errors[`${ex.key}.minutes`] = requiredInt(ex.minutes, 'Trajanje', 1, 600);
+    } else {
+      errors[`${ex.key}.numSets`] = requiredInt(ex.numSets, 'Broj serija', 1, 100);
+      errors[`${ex.key}.numRepetitions`] = requiredInt(ex.numRepetitions, 'Broj ponavljanja', 1, 1000);
+    }
   });
   return onlyErrors(errors);
 }
@@ -49,6 +53,8 @@ export default function PlanFormScreen({ navigation, route }) {
     name: '',
     numSets: '',
     numRepetitions: '',
+    isCardio: false,
+    minutes: '',
     ...data,
   });
 
@@ -76,8 +82,10 @@ export default function PlanFormScreen({ navigation, route }) {
           newExercise({
             exerciseId: ex.exerciseId,
             name: ex.name,
-            numSets: String(ex.numSets),
-            numRepetitions: String(ex.numRepetitions),
+            isCardio: ex.durationMinutes != null,
+            minutes: String(ex.durationMinutes ?? ''),
+            numSets: String(ex.numSets ?? ''),
+            numRepetitions: String(ex.numRepetitions ?? ''),
           }),
         ),
       });
@@ -131,8 +139,10 @@ export default function PlanFormScreen({ navigation, route }) {
       exercises: form.exercises.map((ex) => ({
         exerciseId: ex.exerciseId,
         name: ex.name.trim(),
-        numSets: Number(ex.numSets),
-        numRepetitions: Number(ex.numRepetitions),
+        // server prima ili serije i ponavljanja, ili minute; ostalo mora biti null
+        numSets: ex.isCardio ? null : Number(ex.numSets),
+        numRepetitions: ex.isCardio ? null : Number(ex.numRepetitions),
+        durationMinutes: ex.isCardio ? Number(ex.minutes) : null,
       })),
     };
 
@@ -206,6 +216,16 @@ export default function PlanFormScreen({ navigation, route }) {
             <FormField label="Naziv vježbe" value={ex.name} onChangeText={setExerciseField(ex.key, 'name')}
               error={errors[`${ex.key}.name`]} editable={!saving} maxLength={MAX_NAME} />
             <View style={styles.numbers}>
+              <Button title="Serije" variant={ex.isCardio ? 'secondary' : 'confirm'} disabled={saving}
+                onPress={() => setExerciseField(ex.key, 'isCardio')(false)} style={styles.number} />
+              <Button title="Cardio" variant={ex.isCardio ? 'confirm' : 'secondary'} disabled={saving}
+                onPress={() => setExerciseField(ex.key, 'isCardio')(true)} style={styles.number} />
+            </View>
+            {ex.isCardio ? (
+              <FormField label="Trajanje (min)" value={ex.minutes} onChangeText={setExerciseField(ex.key, 'minutes')}
+                error={errors[`${ex.key}.minutes`]} editable={!saving} keyboardType="number-pad" maxLength={3} />
+            ) : (
+            <View style={styles.numbers}>
               <FormField label="Serije" value={ex.numSets} onChangeText={setExerciseField(ex.key, 'numSets')}
                 error={errors[`${ex.key}.numSets`]} editable={!saving} keyboardType="number-pad" maxLength={3}
                 style={styles.number} />
@@ -213,6 +233,7 @@ export default function PlanFormScreen({ navigation, route }) {
                 onChangeText={setExerciseField(ex.key, 'numRepetitions')} error={errors[`${ex.key}.numRepetitions`]}
                 editable={!saving} keyboardType="number-pad" maxLength={4} style={styles.number} />
             </View>
+            )}
           </View>
         ))}
 

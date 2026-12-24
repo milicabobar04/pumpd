@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, ConfirmDialog, ErrorMessage, FormField, getErrorMessage } from '../../components';
+import { Button, ConfirmDialog, DateTimeField, ErrorMessage, FormField, getErrorMessage } from '../../components';
 import { theme } from '../../theme';
 import { createSession, updateSession, deleteSession } from '../../services/trainerSessionsService';
-import { formatDate, nowLocalDateTime, parseDate, parseTime, timeOf, todayIso } from '../../utils/date';
+import { nowLocalDateTime, timeOf, todayIso } from '../../utils/date';
 import { validateOptionalNumber, onlyErrors } from '../../utils/validation';
 
 const { colors, spacing, typography } = theme;
@@ -17,14 +17,11 @@ function requiredInt(value, label, min, max) {
 }
 
 function validate(form, enrolledCount) {
-  const date = parseDate(form.date);
-  const time = parseTime(form.time);
   const name = form.name.trim();
 
   let timeError;
-  if (!form.time.trim()) timeError = 'Unesite vrijeme početka.';
-  else if (!time) timeError = 'Unesite vrijeme kao hh:mm, npr. 18:00.';
-  else if (date && `${date}T${time}:00` <= nowLocalDateTime()) timeError = 'Termin ne može početi u prošlosti.';
+  if (!form.time) timeError = 'Izaberite vrijeme početka.';
+  else if (`${form.date}T${form.time}:00` <= nowLocalDateTime()) timeError = 'Termin ne može početi u prošlosti.';
 
   let maxError = requiredInt(form.maxMembers, 'Kapacitet', 1, 100);
   if (!maxError && Number(form.maxMembers) < enrolledCount) {
@@ -33,7 +30,6 @@ function validate(form, enrolledCount) {
 
   return onlyErrors({
     name: !name ? 'Naziv termina je obavezan.' : name.length > MAX_NAME ? `Naziv može imati najviše ${MAX_NAME} znakova.` : undefined,
-    date: !form.date.trim() ? 'Unesite datum.' : !date ? 'Unesite datum kao dd.mm.gggg.' : undefined,
     time: timeError,
     durationMinutes: requiredInt(form.durationMinutes, 'Trajanje', 15, 300),
     maxMembers: maxError,
@@ -43,17 +39,18 @@ function validate(form, enrolledCount) {
 export default function SessionFormScreen({ navigation, route }) {
   const session = route.params?.session; // undefined = novi termin
   const enrolledCount = session?.enrolledCount ?? 0;
+  const isProgram = session?.isProgram === true; 
 
   const [form, setForm] = useState(() =>
     session
       ? {
           name: session.name,
-          date: formatDate(session.startTime),
+          date: session.startTime.slice(0, 10),
           time: timeOf(session.startTime),
           durationMinutes: String(session.durationMinutes),
           maxMembers: String(session.maxMembers),
         }
-      : { name: '', date: formatDate(route.params?.date ?? todayIso()), time: '', durationMinutes: '60', maxMembers: '10' },
+      : { name: '', date: route.params?.date ?? todayIso(), time: '', durationMinutes: '60', maxMembers: '10' },
   );
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -71,10 +68,9 @@ export default function SessionFormScreen({ navigation, route }) {
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
-    const dateIso = parseDate(form.date);
     const data = {
       name: form.name.trim(),
-      startTime: `${dateIso}T${parseTime(form.time)}`,
+      startTime: `${form.date}T${form.time}`,
       durationMinutes: Number(form.durationMinutes),
       maxMembers: Number(form.maxMembers),
     };
@@ -85,7 +81,7 @@ export default function SessionFormScreen({ navigation, route }) {
       if (session) await updateSession(session.sessionId, data);
       else await createSession(data);
       // Nazad na raspored, na dan ovog termina
-      navigation.navigate('TrainerScheduleDay', { date: dateIso });
+      navigation.navigate('TrainerScheduleDay', { date: form.date });
     } catch (e) {
       if (e.response?.status === 409) {
         const message = getErrorMessage(e);
@@ -108,7 +104,7 @@ export default function SessionFormScreen({ navigation, route }) {
       navigation.goBack();
     } catch (e) {
       setConfirmOpen(false);
-      if (e.response?.status === 404) navigation.goBack(); // već obrisan
+      if (e.response?.status === 404) navigation.goBack(); 
       else setSaveError(e);
     } finally {
       setDeleting(false);
@@ -144,20 +140,32 @@ export default function SessionFormScreen({ navigation, route }) {
           </Text>
         ) : null}
 
+        {session ? null : (
+          <View style={styles.row}>
+            <Button title="Jednokratno" variant="confirm" style={styles.flex} />
+            <Button title="Svake sedmice" variant="secondary" style={styles.flex} disabled={busy}
+              onPress={() => navigation.replace('TrainerProgramForm', { date: form.date })} />
+          </View>
+        )}
+        {isProgram ? (
+          <Text style={styles.info} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            Mijenjate samo ovaj termin. Naziv i kapacitet programa mijenjaju se u „Moje grupe“.
+          </Text>
+        ) : null}
+
         <FormField label="Naziv termina" value={form.name} onChangeText={setField('name')}
-          error={errors.name} editable={!busy} maxLength={MAX_NAME} />
+          error={errors.name} editable={!busy && !isProgram} maxLength={MAX_NAME} />
         <View style={styles.row}>
-          <FormField label="Datum" placeholder="dd.mm.gggg." value={form.date} onChangeText={setField('date')}
-            error={errors.date} editable={!busy} keyboardType="numbers-and-punctuation" style={styles.flex} />
-          <FormField label="Početak" placeholder="hh:mm" value={form.time} onChangeText={setField('time')}
-            error={errors.time} editable={!busy} keyboardType="numbers-and-punctuation" maxLength={5}
-            style={styles.flex} />
+          <DateTimeField label="Datum" value={form.date} onChange={setField('date')}
+            minimumDate={todayIso()} editable={!busy} style={styles.flex} />
+          <DateTimeField label="Početak" mode="time" placeholder="hh:mm" value={form.time}
+            onChange={setField('time')} error={errors.time} editable={!busy} style={styles.flex} />
         </View>
         <View style={styles.row}>
           <FormField label="Trajanje (min)" value={form.durationMinutes} onChangeText={setField('durationMinutes')}
             error={errors.durationMinutes} editable={!busy} keyboardType="number-pad" maxLength={3} style={styles.flex} />
           <FormField label="Kapacitet" value={form.maxMembers} onChangeText={setField('maxMembers')}
-            error={errors.maxMembers} editable={!busy} keyboardType="number-pad" maxLength={3} style={styles.flex} />
+            error={errors.maxMembers} editable={!busy && !isProgram} keyboardType="number-pad" maxLength={3} style={styles.flex} />
         </View>
 
         <ErrorMessage error={saveError} inline />
@@ -170,7 +178,9 @@ export default function SessionFormScreen({ navigation, route }) {
           visible={confirmOpen}
           title="Brisanje termina"
           message={
-            enrolledCount > 0
+            isProgram
+              ? `Otkazati ovaj termin programa „${session.name}“? Ostali termini ostaju, a članovi dobijaju obavještenje.`
+              : enrolledCount > 0
               ? `Obrisati termin „${session.name}“? Prijavljeni članovi (${enrolledCount}) dobiće obavještenje o otkazivanju.`
               : `Obrisati termin „${session.name}“? Ova radnja se ne može poništiti.`
           }

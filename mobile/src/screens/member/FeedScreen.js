@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { EmptyState, ErrorMessage, PostCard } from '../../components';
 import { theme } from '../../theme';
+import HomeDashboard from './HomeDashboard';
 import { getFeed, savePost, unsavePost } from '../../services/postsService';
 
 const { colors, spacing, typography } = theme;
@@ -108,6 +109,7 @@ export default function FeedScreen({ navigation }) {
         )}
         ListHeaderComponent={
           <View style={styles.header}>
+            <HomeDashboard navigation={navigation} />
             {notice ? (
               <View style={styles.notice} accessibilityRole="alert" accessibilityLiveRegion="polite">
                 <Ionicons name="information-circle-outline" size={18} color={colors.primary} />

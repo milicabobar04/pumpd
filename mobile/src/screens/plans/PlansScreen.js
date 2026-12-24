@@ -9,9 +9,8 @@ import { getPlans } from '../../services/trainingPlansService';
 const { colors, spacing, typography } = theme;
 const MAX_FONT_SCALE = 1.3;
 
-// Ekran "Moj trening" iz Figme: slika, naslov, pretraga i lista planova.
 export default function PlansScreen({ navigation }) {
-  const [plans, setPlans] = useState(null); // null = još nije učitano
+  const [plans, setPlans] = useState(null); 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
@@ -42,7 +41,6 @@ export default function PlansScreen({ navigation }) {
 
   const openForm = () => navigation.navigate('PlanForm');
 
-  // Pretraga po nazivu i opisu, na telefonu (lista planova je kratka)
   const query = search.trim().toLowerCase();
   const visible = (plans ?? []).filter(
     (p) => !query || p.name.toLowerCase().includes(query) || (p.description ?? '').toLowerCase().includes(query),

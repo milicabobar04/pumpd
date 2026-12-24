@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
-import { Button, ConfirmDialog, EmptyState, ErrorMessage, FormField } from '../../components';
+import { View, Text, ScrollView, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { Button, ConfirmDialog, DateTimeField, EmptyState, ErrorMessage } from '../../components';
 import { theme } from '../../theme';
-import { getMemberMembership, updateMemberMembership, extendMembership } from '../../services/membershipService';
-import { formatDate, parseDate, todayIso } from '../../utils/date';
-import { validateOptionalNumber, toNumberOrNull, onlyErrors } from '../../utils/validation';
+import { getMemberMembership, getMembershipTiers, updateMemberMembership, extendMembership } from '../../services/membershipService';
+import { addMonthsIso, formatDate, todayIso } from '../../utils/date';
+import { onlyErrors } from '../../utils/validation';
 
 const { colors, spacing, borderRadius, typography } = theme;
 const MAX_FONT_SCALE = 1.3;
@@ -12,29 +12,19 @@ const EXTEND_OPTIONS = [1, 3, 6, 12];
 
 const monthsLabel = (n) => (n === 1 ? '1 mjesec' : n < 5 ? `${n} mjeseca` : `${n} mjeseci`);
 
-const emptyForm = () => ({ paymentDate: formatDate(todayIso()), validUntil: '', price: '' });
+const emptyForm = () => ({
+  paymentDate: todayIso(), validUntil: addMonthsIso(todayIso(), 1), tierId: null, isStudent: false,
+});
 const formFrom = (m) => ({
-  paymentDate: formatDate(m.paymentDate),
-  validUntil: formatDate(m.validUntil),
-  price: String(m.price ?? ''),
+  paymentDate: m.paymentDate, validUntil: m.validUntil, tierId: m.tierId, isStudent: m.isStudent,
 });
 
-const DATE_HINT = 'Unesite datum kao dd.mm.gggg.';
+const km = (price) => `${Number(price).toFixed(2)} KM`;
 
 function validate(form) {
-  const paymentDate = parseDate(form.paymentDate);
-  const validUntil = parseDate(form.validUntil);
-  let validUntilError;
-  if (!form.validUntil.trim()) validUntilError = 'Datum isteka je obavezan.';
-  else if (!validUntil) validUntilError = DATE_HINT;
-  else if (paymentDate && validUntil < paymentDate) validUntilError = 'Datum isteka ne može biti prije datuma uplate.';
-
   return onlyErrors({
-    paymentDate: !form.paymentDate.trim() ? 'Datum uplate je obavezan.' : !paymentDate ? DATE_HINT : undefined,
-    validUntil: validUntilError,
-    price: !form.price.trim()
-      ? 'Cijena je obavezna.'
-      : validateOptionalNumber(form.price, { label: 'Cijena', min: 0, max: 100000 }),
+    validUntil: form.validUntil < form.paymentDate ? 'Datum isteka ne može biti prije datuma uplate.' : undefined,
+    tierId: form.tierId === null ? 'Izaberite članarinu.' : undefined,
   });
 }
 
@@ -52,6 +42,9 @@ export default function MemberMembershipScreen({ route }) {
   const [missing, setMissing] = useState(false); 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+
+  const [tiers, setTiers] = useState(null);
+  const [tiersError, setTiersError] = useState(null);
 
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -82,7 +75,17 @@ export default function MemberMembershipScreen({ route }) {
     load();
   }, [load]);
 
+  const loadTiers = async () => {
+    setTiersError(null);
+    try {
+      setTiers(await getMembershipTiers());
+    } catch (e) {
+      setTiersError(e);
+    }
+  };
+
   const startEdit = () => {
+    if (!tiers) loadTiers();
     setForm(membership ? formFrom(membership) : emptyForm());
     setErrors({});
     setActionError(null);
@@ -104,9 +107,10 @@ export default function MemberMembershipScreen({ route }) {
     setActionError(null);
     try {
       await updateMemberMembership(memberId, {
-        paymentDate: parseDate(form.paymentDate),
-        validUntil: parseDate(form.validUntil),
-        price: toNumberOrNull(form.price),
+        paymentDate: form.paymentDate,
+        validUntil: form.validUntil,
+        tierId: form.tierId,
+        isStudent: form.isStudent,
       });
       setEditing(false);
       setNotice('Članarina je sačuvana.');
@@ -154,14 +158,31 @@ export default function MemberMembershipScreen({ route }) {
   if (editing) {
     body = (
       <>
-        <FormField label="Datum uplate" placeholder="dd.mm.gggg." value={form.paymentDate}
-          onChangeText={setField('paymentDate')} error={errors.paymentDate} editable={!saving}
-          keyboardType="numbers-and-punctuation" />
-        <FormField label="Važi do" placeholder="dd.mm.gggg." value={form.validUntil}
-          onChangeText={setField('validUntil')} error={errors.validUntil} editable={!saving}
-          keyboardType="numbers-and-punctuation" />
-        <FormField label="Cijena (KM)" value={form.price} onChangeText={setField('price')}
-          error={errors.price} editable={!saving} keyboardType="decimal-pad" />
+        <View style={styles.options}>
+          <Button title="Klasična" variant={form.isStudent ? 'secondary' : 'confirm'} disabled={saving}
+            onPress={() => setField('isStudent')(false)} style={styles.flex} />
+          <Button title="Studentska" variant={form.isStudent ? 'confirm' : 'secondary'} disabled={saving}
+            onPress={() => setField('isStudent')(true)} style={styles.flex} />
+        </View>
+        {tiersError ? <ErrorMessage error={tiersError} onRetry={loadTiers} /> : null}
+        {!tiers && !tiersError ? <ActivityIndicator color={colors.primary} accessibilityLabel="Učitavanje cjenovnika" /> : null}
+        {(tiers ?? []).map((t) => {
+          const selected = t.tierId === form.tierId;
+          return (
+            <Pressable key={t.tierId} onPress={() => setField('tierId')(t.tierId)} disabled={saving}
+              style={[styles.tier, selected && styles.tierSelected]}
+              accessibilityRole="radio" accessibilityState={{ selected }}>
+              <Text style={[styles.tierName, selected && styles.active]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{t.name}</Text>
+              <Text style={styles.rowValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {km(form.isStudent ? t.studentPrice : t.price)} / mj.
+              </Text>
+            </Pressable>
+          );
+        })}
+        <ErrorMessage message={errors.tierId} inline />
+        <DateTimeField label="Datum uplate" value={form.paymentDate} onChange={setField('paymentDate')} editable={!saving} />
+        <DateTimeField label="Važi do" value={form.validUntil} onChange={setField('validUntil')}
+          error={errors.validUntil} minimumDate={form.paymentDate} editable={!saving} />
         <ErrorMessage error={actionError} inline />
         <Button title="Sačuvaj" variant="action" onPress={save} loading={saving} style={styles.centerButton} />
         <Button title="Odustani" variant="secondary" onPress={() => setEditing(false)} disabled={saving}
@@ -179,9 +200,12 @@ export default function MemberMembershipScreen({ route }) {
         <View style={styles.card}>
           <InfoRow label="Status" value={membership.isActive ? 'Aktivna' : 'Istekla'}
             valueStyle={membership.isActive ? styles.active : styles.inactive} />
+          <InfoRow label="Članarina" value={membership.tierName
+            ? `${membership.tierName} · ${membership.isStudent ? 'studentska' : 'klasična'}`
+            : 'Ručno unesena cijena'} />
           <InfoRow label="Datum uplate" value={formatDate(membership.paymentDate)} />
           <InfoRow label="Važi do" value={formatDate(membership.validUntil)} />
-          <InfoRow label="Cijena" value={`${Number(membership.price).toFixed(2)} KM`} />
+          <InfoRow label="Cijena" value={km(membership.price)} />
         </View>
 
         {notice ? <Text style={styles.notice} maxFontSizeMultiplier={MAX_FONT_SCALE}>{notice}</Text> : null}
@@ -236,5 +260,12 @@ const styles = StyleSheet.create({
   inactive: { color: colors.error },
   notice: { ...typography.body, color: colors.primary },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.px8 },
+  flex: { flex: 1 },
+  tier: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.px16,
+    borderRadius: borderRadius.px10, borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.surface,
+  },
+  tierSelected: { borderColor: colors.primary },
+  tierName: { ...typography.sectionTitle },
   centerButton: { alignSelf: 'center' },
 });

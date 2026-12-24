@@ -89,3 +89,25 @@ export function weekStartIso(iso) {
   const day = weekdayIndex(iso);
   return addDaysIso(iso, day === 0 ? -6 : 1 - day);
 }
+
+// 'gggg-mm-dd' + n mjeseci; 31.01. + 1 = 28.02. (isto računa i server)
+export function addMonthsIso(iso, months) {
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  const lastDay = new Date(y, m + months, 0).getDate();
+  const t = new Date(y, m - 1 + months, Math.min(d, lastDay));
+  return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+}
+
+export const MONTH_NAMES = ['Januar', 'Februar', 'Mart', 'April', 'Maj', 'Jun', 'Jul', 'Avgust',
+  'Septembar', 'Oktobar', 'Novembar', 'Decembar'];
+
+// Dani za sedmične termine programa; value je ono što server šalje i prima
+export const DAYS = [
+  { value: 'MONDAY', letter: 'P', short: 'Pon', name: 'Ponedjeljak' },
+  { value: 'TUESDAY', letter: 'U', short: 'Uto', name: 'Utorak' },
+  { value: 'WEDNESDAY', letter: 'S', short: 'Sri', name: 'Srijeda' },
+  { value: 'THURSDAY', letter: 'Č', short: 'Čet', name: 'Četvrtak' },
+  { value: 'FRIDAY', letter: 'P', short: 'Pet', name: 'Petak' },
+  { value: 'SATURDAY', letter: 'S', short: 'Sub', name: 'Subota' },
+  { value: 'SUNDAY', letter: 'N', short: 'Ned', name: 'Nedjelja' },
+];

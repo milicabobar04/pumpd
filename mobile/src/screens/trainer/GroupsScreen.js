@@ -10,8 +10,7 @@ import { formatDate, nowLocalDateTime, timeOf, weekdayName } from '../../utils/d
 const { colors, spacing, typography } = theme;
 const MAX_FONT_SCALE = 1.3;
 
-// 'Srijeda 10.12. 12:00' – Figma prikazuje dan i vrijeme; datum je dodat jer je
-// svaka grupa jedan termin, pa bi sam dan u sedmici bio dvosmislen.
+
 const groupWhen = (startTime) => `${weekdayName(startTime)} ${formatDate(startTime).slice(0, 6)} ${timeOf(startTime)}`;
 
 export default function GroupsScreen({ navigation }) {
@@ -41,8 +40,7 @@ export default function GroupsScreen({ navigation }) {
     setRefreshing(false);
   };
 
-  // Grupa nastaje zajedno sa terminom (10.5), pa "Dodaj grupu" otvara formu za novi termin u tabu Raspored.
-  // initial: false ostavlja dnevni raspored ispod forme, da strelica nazad i čuvanje vode na njega.
+
   const addGroup = () => navigation.navigate('TrainerSchedule', { screen: 'TrainerSessionForm', initial: false });
 
   const query = search.trim().toLowerCase();

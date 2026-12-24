@@ -113,10 +113,12 @@ export default function PlanDetailsScreen({ navigation, route }) {
         <View style={styles.card}>
           {plan.exercises.map((ex, i) => (
             <View key={ex.exerciseId ?? i} style={styles.exercise}
-              accessible accessibilityLabel={`${i + 1}. ${ex.name}, ${ex.numSets} serija po ${ex.numRepetitions} ponavljanja`}>
+              accessible accessibilityLabel={`${i + 1}. ${ex.name}, ${ex.durationMinutes != null
+                ? `${ex.durationMinutes} minuta`
+                : `${ex.numSets} serija po ${ex.numRepetitions} ponavljanja`}`}>
               <Text style={styles.exerciseName} maxFontSizeMultiplier={MAX_FONT_SCALE}>{i + 1}. {ex.name}</Text>
               <Text style={styles.exerciseSets} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {ex.numSets} × {ex.numRepetitions}
+                {ex.durationMinutes != null ? `${ex.durationMinutes} min` : `${ex.numSets} × ${ex.numRepetitions}`}
               </Text>
             </View>
           ))}

@@ -7,17 +7,14 @@ import {
   clearSession,
   isTokenExpired,
 } from '../services/sessionStorage';
+import { clearMembershipCache } from '../services/membershipCache';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  // null - niko nije prijavljen, u suprotnom { token, user }
   const [session, setSession] = useState(null);
-  // true dok se pri pokretanju čita sačuvana sesija iz SecureStore-a.
-  // Bez ovoga bi se na trenutak prikazao ekran prijave i prijavljenom korisniku.
   const [isRestoring, setIsRestoring] = useState(true);
 
-  // Pri pokretanju aplikacije: vrati sačuvanu sesiju ako token još važi.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -36,8 +33,7 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // Poslije uspješnog POST /auth/login (1.1).
-  // loginResponse: { id, name, surname, email, role, token, mustChangePassword }
+
   const signIn = useCallback(async (loginResponse) => {
     const { token, ...user } = loginResponse;
     const next = { token, user };
@@ -46,18 +42,14 @@ export function AuthProvider({ children }) {
     await saveSession(next);
   }, []);
 
-  // Samo lokalna odjava: briše token iz memorije i sa uređaja.
-  // Koristi je apiClient kad server vrati 401 (token je istekao ili je nevažeći),
-  // pa nema smisla zvati /auth/logout.
+
   const signOut = useCallback(async () => {
     setAuthToken(null);
     setSession(null);
-    await clearSession();
+    await Promise.all([clearSession(), clearMembershipCache()]);
   }, []);
 
-  // Odjava na zahtjev korisnika (SU-04): prvo POST /auth/logout (1.2), pa lokalna odjava.
-  // Ako server nije dostupan, korisnik se ipak odjavljuje na telefonu, jer je to njegova namjera;
-  // token će svakako isteći na serveru.
+
   const logout = useCallback(async () => {
     try {
       await logoutRequest();
@@ -68,8 +60,7 @@ export function AuthProvider({ children }) {
     }
   }, [signOut]);
 
-  // Poslije uspješne promjene privremene lozinke (PUT /users/my-password).
-  // RootNavigator tada pušta korisnika u dio aplikacije za njegovu ulogu.
+
   const markPasswordChanged = useCallback(async () => {
     if (!session) return;
     const next = { ...session, user: { ...session.user, mustChangePassword: false } };

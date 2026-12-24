@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, FlatList, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { DayPicker, EmptyState, ErrorMessage } from '../../components';
+import { DateTimeField, DayPicker, EmptyState, ErrorMessage } from '../../components';
 import { theme } from '../../theme';
 import { getGroupTrainings } from '../../services/groupTrainingsService';
 import { endTime, nowLocalDateTime, timeOf, todayIso } from '../../utils/date';
@@ -62,6 +62,7 @@ export default function GroupSessionsScreen() {
   );
 
   const changeDate = (next) => {
+    if (next === date) return; 
     setDate(next);
     setSessions(null);
     setLoading(true);
@@ -112,6 +113,7 @@ export default function GroupSessionsScreen() {
     <View style={styles.screen}>
       <View style={styles.top}>
         <DayPicker value={date} onChange={changeDate} />
+        <DateTimeField label="Izaberi datum" value={date} onChange={changeDate} />
       </View>
       {body}
     </View>
@@ -120,7 +122,7 @@ export default function GroupSessionsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  top: { padding: spacing.px16, paddingBottom: spacing.px4 },
+  top: { padding: spacing.px16, paddingBottom: spacing.px4, gap: spacing.px8 },
   spinner: { marginTop: spacing.px32 },
   list: { flexGrow: 1, padding: spacing.px16, gap: spacing.px12 },
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing.px12, padding: spacing.px16,

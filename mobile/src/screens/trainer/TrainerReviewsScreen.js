@@ -9,7 +9,6 @@ import { formatGrade } from '../../utils/grade';
 const { colors, spacing, borderRadius, typography } = theme;
 const MAX_FONT_SCALE = 1.3;
 
-// Trener: prosječna ocjena i sve recenzije, od najnovije (SU-07)
 export default function TrainerReviewsScreen() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);

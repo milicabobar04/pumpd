@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, FlatList, Pressable, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, ConfirmDialog, EmptyState, ErrorMessage, dayLabel } from '../../components';
+import { Button, ConfirmDialog, EmptyState, ErrorMessage, MonthPicker, dayLabel } from '../../components';
 import { theme } from '../../theme';
 import { deleteSession, getSchedule } from '../../services/trainerSessionsService';
 import { addDaysIso, endTime, nowLocalDateTime, timeOf, todayIso, weekStartIso, weekdayShort } from '../../utils/date';
@@ -10,10 +10,8 @@ import { addDaysIso, endTime, nowLocalDateTime, timeOf, todayIso, weekStartIso, 
 const { colors, fonts, spacing, borderRadius, typography } = theme;
 const MAX_FONT_SCALE = 1.3;
 
-// Figma prikazuje vrijeme sa tačkom: 08.00
 const dotTime = (hhmm) => hhmm.replace(':', '.');
 
-// Sedmica (pon–ned) u kojoj je izabrani dan. Strelice prelaze na prethodnu ili sljedeću sedmicu.
 const WeekStrip = ({ value, onChange }) => {
   const start = weekStartIso(value);
   const days = Array.from({ length: 7 }, (_, i) => addDaysIso(start, i));
@@ -55,8 +53,6 @@ const WeekStrip = ({ value, onChange }) => {
   );
 };
 
-// Red rasporeda: vrijeme početka i kraja lijevo, kartica termina desno.
-// Dodir na karticu otvara izmjenu, X briše termin. Termin koji je počeo se ne može mijenjati.
 const SessionRow = ({ session, started, onPress, onDelete }) => {
   const start = timeOf(session.startTime);
   const end = endTime(session.startTime, session.durationMinutes);
@@ -95,18 +91,17 @@ const SessionRow = ({ session, started, onPress, onDelete }) => {
 
 export default function ScheduleScreen({ navigation, route }) {
   const [date, setDate] = useState(route.params?.date ?? todayIso());
-  const [sessions, setSessions] = useState(null); // null = još nije učitano
+  const [sessions, setSessions] = useState(null); 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
-  const [toDelete, setToDelete] = useState(null); // termin za koji je otvoren dijalog
+  const [toDelete, setToDelete] = useState(null); 
   const [deleting, setDeleting] = useState(false);
   const requestId = useRef(0);
 
-  // Forma poslije čuvanja vraća ovdje sa datumom termina
+
   useEffect(() => {
     if (route.params?.date) changeDate(route.params.date);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.params?.date]);
 
   const load = useCallback(async () => {
@@ -124,7 +119,6 @@ export default function ScheduleScreen({ navigation, route }) {
     }
   }, [date]);
 
-  // Ponovo se izvrši i kad se promijeni dan, jer se tada mijenja load
   useFocusEffect(
     useCallback(() => {
       load();
@@ -144,7 +138,6 @@ export default function ScheduleScreen({ navigation, route }) {
     setRefreshing(false);
   };
 
-  // 10.7: prijavljeni članovi dobiju obavještenje. 404 = već obrisan, 409 = u međuvremenu počeo.
   const remove = async () => {
     setDeleting(true);
     try {
@@ -159,7 +152,8 @@ export default function ScheduleScreen({ navigation, route }) {
     }
   };
 
-  const openNew = () => navigation.navigate('TrainerSessionForm', { date });
+  const openNew = () =>
+    navigation.navigate('TrainerSessionForm', { date: date < todayIso() ? todayIso() : date });
   const now = nowLocalDateTime();
 
   let body;
@@ -197,6 +191,7 @@ export default function ScheduleScreen({ navigation, route }) {
     <View style={styles.screen}>
       <View style={styles.top}>
         <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>Dnevni raspored</Text>
+        <MonthPicker value={date} onChange={changeDate} />
         <WeekStrip value={date} onChange={changeDate} />
       </View>
 
@@ -212,6 +207,8 @@ export default function ScheduleScreen({ navigation, route }) {
         message={
           !toDelete
             ? ''
+            : toDelete.isProgram
+              ? `Otkazati ovaj termin programa „${toDelete.name}“? Ostali termini ostaju, a članovi dobijaju obavještenje.`
             : toDelete.enrolledCount > 0
               ? `Obrisati termin „${toDelete.name}“? Prijavljeni članovi (${toDelete.enrolledCount}) dobiće obavještenje o otkazivanju.`
               : `Obrisati termin „${toDelete.name}“? Ova radnja se ne može poništiti.`

@@ -12,8 +12,7 @@ const screenOptions = {
   animation: 'slide_from_right',
 };
 
-// Član: pretraga trenera (SU-11), profil sa recenzijama i praćenjem (SU-12, SU-13, SU-15),
-// ostavljanje recenzije (SU-14)
+
 export default function MemberTrainersStack() {
   return (
     <Stack.Navigator screenOptions={screenOptions}>

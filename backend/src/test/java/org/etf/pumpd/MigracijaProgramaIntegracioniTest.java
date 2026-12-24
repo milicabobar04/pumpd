@@ -12,10 +12,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 
-/**
- * V13 nad bazom koja već ima zahtjeve po terminu: zahtjevi prelaze na grupu i zadržavaju requestId,
- * a poslije toga se demo podaci (R__) učitavaju dva puta bez greške i bez duplikata.
- */
 @Testcontainers(disabledWithoutDocker = true)
 class MigracijaProgramaIntegracioniTest {
 

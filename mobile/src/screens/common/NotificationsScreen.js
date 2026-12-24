@@ -247,29 +247,30 @@ function FollowRequestsTab({ state, style }) {
   }
 
   return (
-    <ScrollView
-      style={[styles.screen, style]}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          tintColor={colors.primary}
-          colors={[colors.primary]}
-          progressBackgroundColor={colors.surface}
-        />
-      }
-    >
-      {hasFollowRequestsContent(state) ? (
-        <FollowRequestsSection state={state} />
-      ) : (
-        <EmptyState
-          icon="person-add-outline"
-          title="Nema zahtjeva"
-          message="Nema zahtjeva za praćenje na čekanju."
-        />
-      )}
-    </ScrollView>
+    <View style={[styles.screen, style]}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+            progressBackgroundColor={colors.surface}
+          />
+        }
+      >
+        {hasFollowRequestsContent(state) ? (
+          <FollowRequestsSection state={state} />
+        ) : (
+          <EmptyState
+            icon="person-add-outline"
+            title="Nema zahtjeva"
+            message="Nema zahtjeva za praćenje na čekanju."
+          />
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
