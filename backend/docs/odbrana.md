@@ -112,6 +112,9 @@ podacima, pogodni za prikaz scenarija:
 | trener | `maja.ilic@pumpd.local` | joga; termin **večeras u 20:00**, zahtjevi za prijavu na termine, Borisov zahtjev za praćenje; **Joga program** (ponedjeljak i srijeda u 12:30) sa tri prijavljena člana i jednim zahtjevom na čekanju |
 | trener | `stefan.maric@pumpd.local` | CrossFit; termin **večeras u 20:30** |
 | trener | `jelena.savic@pumpd.local` | pilates; **Pilates program** (utorak i četvrtak u 12:30) sa tri prijavljena člana i jednim zahtjevom na čekanju |
+| trener | `damir.hodzic@pumpd.local` | boks; **Boks program** (ponedjeljak i četvrtak u 20:00), objave, plan „Boks – osnovna kondicija“ (kardio vježbe u minutama) |
+| trener | `ivana.peric@pumpd.local` | kardio i HIIT; program **Trčanje 5 km** (utorak i petak u 07:30), „Plan za prvih 5 km“ |
+| trener | `vuk.stankovic@pumpd.local` | funkcionalni trening i „Mobilnost 50+“; recenzije, plan „Mobilnost za cijelo tijelo“ |
 | član | `ana.kovacevic@pumpd.local` | aktivna članarina sa QR kodom, sopstveni plan, feed, sačuvane objave, istorija treninga |
 | član | `luka.babic@pumpd.local`, `dario.popovic@pumpd.local` | trenutno u teretani (zauzetost), izlazak na recepciji |
 | član | `lana.tomic@pumpd.local` | članarina **ističe danas** (još aktivna) |
@@ -121,7 +124,8 @@ podacima, pogodni za prikaz scenarija:
 
 Ostali demo članovi: `sara.nikolic`, `filip.djuric`, `mia.stojanovic` (godišnja članarina),
 `igor.vukovic`, `tea.markovic` (svi `@pumpd.local`). Administrator vidi i tri prijavljena problema
-u različitim statusima.
+u različitim statusima, i može mijenjati cjenovnik (tierove Standard, Plus i Premium): demo
+mjesečne članarine su po tim tierovima, a Sara i Tea plaćaju studentsku cijenu.
 
 ## 6. Svakodnevne komande
 

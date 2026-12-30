@@ -18,7 +18,9 @@ import org.etf.pumpd.dto.TreningIzIstorijeDto;
 import org.etf.pumpd.entity.ClanNaTerminu;
 import org.etf.pumpd.entity.Dolazak;
 import org.etf.pumpd.entity.Grupa;
+import org.etf.pumpd.entity.Nalog;
 import org.etf.pumpd.entity.Termin;
+import org.etf.pumpd.entity.Trener;
 import org.etf.pumpd.enums.StatusPrijave;
 import org.etf.pumpd.enums.VrstaTreninga;
 import org.etf.pumpd.repository.ClanNaTerminuRepository;
@@ -54,6 +56,10 @@ class IstorijaTreningaServiceTest {
         when(termin.getVrijeme()).thenReturn(pocetak);
         when(termin.getTrajanjeMinuta()).thenReturn(trajanje);
         when(termin.getKraj()).thenAnswer(p -> pocetak.plusMinutes(trajanje));
+        Nalog nalogTrenera = new Nalog("Marko", "Markovic", "trener@pumpd.local", "hash");
+        Trener trener = mock(Trener.class);
+        when(trener.getNalog()).thenReturn(nalogTrenera);
+        when(termin.getTrener()).thenReturn(trener);
         ClanNaTerminu prijava = mock(ClanNaTerminu.class);
         when(prijava.getTermin()).thenReturn(termin);
         return prijava;
@@ -87,10 +93,14 @@ class IstorijaTreningaServiceTest {
         List<Dolazak> dolasci = List.of(dolazak(50, SADA.minusDays(5).withHour(9)), dolazak(51, SADA.minusDays(1).withHour(7)));
         podaci(prijave, dolasci);
 
+        // startTime, durationMinutes, trainerName: za kalendar; dolazak bez izlaska nema trajanje
         assertEquals(List.of(
-                new TreningIzIstorijeDto(51, "Samostalni trening", LocalDate.of(2026, 11, 26), VrstaTreninga.SOLO),
-                new TreningIzIstorijeDto(7, "Joga", LocalDate.of(2026, 11, 24), VrstaTreninga.GROUP),
-                new TreningIzIstorijeDto(50, "Samostalni trening", LocalDate.of(2026, 11, 22), VrstaTreninga.SOLO)),
+                new TreningIzIstorijeDto(51, "Samostalni trening", LocalDate.of(2026, 11, 26), VrstaTreninga.SOLO,
+                        LocalDateTime.of(2026, 11, 26, 7, 0), null, null),
+                new TreningIzIstorijeDto(7, "Joga", LocalDate.of(2026, 11, 24), VrstaTreninga.GROUP,
+                        LocalDateTime.of(2026, 11, 24, 18, 0), 60, "Marko Markovic"),
+                new TreningIzIstorijeDto(50, "Samostalni trening", LocalDate.of(2026, 11, 22), VrstaTreninga.SOLO,
+                        LocalDateTime.of(2026, 11, 22, 9, 0), null, null)),
                 servis.istorija(ID_CLANA));
         verify(prijavaRepository).zapocetiTerminiClana(ID_CLANA, EnumSet.of(StatusPrijave.PRIJAVLJEN, StatusPrijave.PRISUTAN), SADA);
         verify(dolazakRepository).zavrseniBoravci(ID_CLANA, SADA.toLocalDate().atStartOfDay());
@@ -181,8 +191,19 @@ class IstorijaTreningaServiceTest {
         List<Dolazak> dolasci = List.of(dolazak(50, SADA.withHour(7)));
         podaci(prijave, dolasci);
 
-        assertEquals(List.of(new TreningIzIstorijeDto(50, "Samostalni trening", SADA.toLocalDate(), VrstaTreninga.SOLO)),
-                servis.istorija(ID_CLANA));
+        assertEquals(List.of(new TreningIzIstorijeDto(50, "Samostalni trening", SADA.toLocalDate(), VrstaTreninga.SOLO,
+                SADA.withHour(7), null, null)), servis.istorija(ID_CLANA));
+    }
+
+    @Test
+    void samostalniTreningImaTrajanjeOdUlaskaDoIzlaska() {
+        podaci(List.of(), List.of(dolazak(50, SADA.minusDays(1).withHour(17), SADA.minusDays(1).withHour(18).withMinute(25))));
+
+        TreningIzIstorijeDto trening = servis.istorija(ID_CLANA).get(0);
+
+        assertEquals(SADA.minusDays(1).withHour(17), trening.startTime());
+        assertEquals(85, trening.durationMinutes());
+        assertEquals(null, trening.trainerName());
     }
 
     @Test

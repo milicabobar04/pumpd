@@ -1,6 +1,7 @@
 package org.etf.pumpd.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
@@ -80,7 +81,7 @@ class GrupniTreninziControllerTest {
                     .thenReturn(Optional.of(new JwtPodaci(idNalog, "jti-" + uloga.name(), Instant.MAX)));
             when(korisnikService.odrediUlogu(idNalog)).thenReturn(Optional.of(uloga));
         }
-        when(grupniTreninziService.pregled(any(), any(), any())).thenReturn(List.of());
+        when(grupniTreninziService.pregled(any(), any(), any(), anyBoolean())).thenReturn(List.of());
         when(grupniTreninziService.posaljiZahtjev(anyInt(), anyInt())).thenReturn(
                 new ZahtjevZaPrijavuOdgovor(77, StatusPrijaveClana.PENDING, "Zahtjev za prijavu je poslat."));
         when(grupniTreninziService.odjava(anyInt(), anyInt())).thenReturn(new PorukaDto("Odjavljeni ste sa termina."));
@@ -111,14 +112,14 @@ class GrupniTreninziControllerTest {
     @Test
     void bezTokenaVraca401() throws Exception {
         mockMvc.perform(get(RUTA)).andExpect(status().isUnauthorized());
-        verify(grupniTreninziService, never()).pregled(any(), any(), any());
+        verify(grupniTreninziService, never()).pregled(any(), any(), any(), anyBoolean());
     }
 
     @ParameterizedTest
     @EnumSource(value = Uloga.class, names = {"TRAINER", "ADMIN"})
     void trenerIAdminNemajuPristup(Uloga uloga) throws Exception {
         pregled(uloga, "").andExpect(status().isForbidden());
-        verify(grupniTreninziService, never()).pregled(any(), any(), any());
+        verify(grupniTreninziService, never()).pregled(any(), any(), any(), anyBoolean());
     }
 
     @Test
@@ -132,7 +133,7 @@ class GrupniTreninziControllerTest {
 
     @Test
     void clanDobijaTermineSaStatusomPrijave() throws Exception {
-        when(grupniTreninziService.pregled(idNaloga(Uloga.MEMBER), null, null))
+        when(grupniTreninziService.pregled(idNaloga(Uloga.MEMBER), null, null, false))
                 .thenReturn(List.of(termin(StatusPrijaveClana.PENDING)));
 
         pregled(Uloga.MEMBER, "")
@@ -152,23 +153,37 @@ class GrupniTreninziControllerTest {
 
     @Test
     void radnikDobijaTermineBezStatusaPrijave() throws Exception {
-        when(grupniTreninziService.pregled(isNull(), any(), any())).thenReturn(List.of(termin(null)));
+        when(grupniTreninziService.pregled(isNull(), any(), any(), anyBoolean())).thenReturn(List.of(termin(null)));
 
         pregled(Uloga.WORKER, "")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].sessionId").value(12))
                 .andExpect(jsonPath("$[0].enrollmentStatus").doesNotExist());
         // radniku se ne prosljeđuje id, pa servis ne čita prijave
-        verify(grupniTreninziService).pregled(null, null, null);
+        verify(grupniTreninziService).pregled(null, null, null, false);
     }
 
     @Test
     void filteriSeProsljedjujuServisu() throws Exception {
         pregled(Uloga.MEMBER, "?date=2026-12-01&trainerId=3").andExpect(status().isOk());
-        verify(grupniTreninziService).pregled(idNaloga(Uloga.MEMBER), LocalDate.of(2026, 12, 1), 3);
+        verify(grupniTreninziService).pregled(idNaloga(Uloga.MEMBER), LocalDate.of(2026, 12, 1), 3, false);
 
         pregled(Uloga.WORKER, "?trainerId=5").andExpect(status().isOk());
-        verify(grupniTreninziService).pregled(null, null, 5);
+        verify(grupniTreninziService).pregled(null, null, 5, false);
+    }
+
+    @Test
+    void mojiTerminiSamoZaClana() throws Exception {
+        pregled(Uloga.MEMBER, "?mine=true").andExpect(status().isOk());
+        verify(grupniTreninziService).pregled(idNaloga(Uloga.MEMBER), null, null, true);
+
+        // radnik nema svoje termine
+        pregled(Uloga.WORKER, "?mine=true")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Parametar mine postoji samo za clana."));
+        verify(grupniTreninziService, never()).pregled(isNull(), any(), any(), anyBoolean());
+
+        pregled(Uloga.MEMBER, "?mine=mozda").andExpect(status().isBadRequest());
     }
 
     @Test
@@ -182,7 +197,7 @@ class GrupniTreninziControllerTest {
         pregled(Uloga.MEMBER, upit)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
-        verify(grupniTreninziService, never()).pregled(any(), any(), any());
+        verify(grupniTreninziService, never()).pregled(any(), any(), any(), anyBoolean());
     }
 
     // ------------------------------------------------------------ 9.2 i 9.3

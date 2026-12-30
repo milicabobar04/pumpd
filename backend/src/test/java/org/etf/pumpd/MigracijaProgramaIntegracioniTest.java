@@ -58,14 +58,15 @@ class MigracijaProgramaIntegracioniTest {
         // demo podaci nakon V13, pa ponovo (Flyway ih ponavlja kad se fajl promijeni)
         Flyway demo = flyway("latest", "classpath:db/migration", "classpath:db/demo");
         demo.migrate();
-        assertEquals(2, broj(jdbc, "grupa WHERE datumPocetka IS NOT NULL"));
-        assertEquals(4, broj(jdbc, "raspored_programa"));
+        // demo programi: Joga, Pilates, Boks i Trčanje 5 km, svaki sa dva sedmična termina
+        assertEquals(4, broj(jdbc, "grupa WHERE datumPocetka IS NOT NULL"));
+        assertEquals(8, broj(jdbc, "raspored_programa"));
         int termina = broj(jdbc, "termin");
         int prijava = broj(jdbc, "prijava_na_program");
         int naTerminima = broj(jdbc, "clan_na_terminu");
         jdbc.update("UPDATE flyway_schema_history SET checksum = 0 WHERE version IS NULL AND script LIKE 'R\\_\\_%'");
         demo.migrate();
-        assertEquals(2, broj(jdbc, "grupa WHERE datumPocetka IS NOT NULL"));
+        assertEquals(4, broj(jdbc, "grupa WHERE datumPocetka IS NOT NULL"));
         assertEquals(termina, broj(jdbc, "termin"));
         assertEquals(prijava, broj(jdbc, "prijava_na_program"));
         assertEquals(naTerminima, broj(jdbc, "clan_na_terminu"));

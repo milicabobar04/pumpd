@@ -154,6 +154,9 @@ class PristupPoUlogamaIntegracioniTest {
             r("POST", "/api/worker/attendance/entry", Set.of(W)),
             r("POST", "/api/worker/attendance/exit", Set.of(W)),
             // 12. administrator
+            r("POST", "/api/admin/membership-tiers", Set.of(A)),
+            r("PUT", "/api/admin/membership-tiers/999999", Set.of(A)),
+            r("DELETE", "/api/admin/membership-tiers/999999", Set.of(A)),
             r("GET", "/api/admin/trainers", Set.of(A)),
             r("GET", "/api/admin/trainers/999999", Set.of(A)),
             r("POST", "/api/admin/trainers", Set.of(A)),
@@ -225,7 +228,7 @@ class PristupPoUlogamaIntegracioniTest {
                 .map(r -> r.kljuc().replace("/api/images/{}.jpg", "/api/images/{}"))
                 .collect(Collectors.toCollection(TreeSet::new));
 
-        assertEquals(75, uOpenApi.size(), "broj ruta u openapi.yaml");
+        assertEquals(78, uOpenApi.size(), "broj ruta u openapi.yaml");
         assertEquals(uOpenApi, uTabeli);
         assertEquals(PRISTUP.size(), uTabeli.size(), "ruta je u tabeli dvaput");
     }
