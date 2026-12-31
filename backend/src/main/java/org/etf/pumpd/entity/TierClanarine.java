@@ -36,6 +36,21 @@ public class TierClanarine {
 		this.cijenaStudentska = cijenaStudentska;
 	}
 
+	/** Novi tier (admin); id dodjeljuje baza. */
+	public TierClanarine(String naziv, Double cijena, Double cijenaStudentska) {
+		this(null, naziv, cijena, cijenaStudentska);
+	}
+
+	/**
+	 * Admin mijenja naziv i cijene. Već uplaćene članarine se ne mijenjaju, jer svaka pamti cijenu
+	 * iz trenutka uplate (clanarina.cijena); nova cijena važi za sljedeće uplate.
+	 */
+	public void izmijeni(String naziv, Double cijena, Double cijenaStudentska) {
+		this.naziv = naziv;
+		this.cijena = cijena;
+		this.cijenaStudentska = cijenaStudentska;
+	}
+
 	public Double cijenaZa(boolean student) {
 		return student ? cijenaStudentska : cijena;
 	}

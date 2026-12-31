@@ -1,6 +1,7 @@
 package org.etf.pumpd.service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -9,6 +10,7 @@ import java.util.stream.Stream;
 
 import org.etf.pumpd.dto.TreningIzIstorijeDto;
 import org.etf.pumpd.entity.Dolazak;
+import org.etf.pumpd.entity.Nalog;
 import org.etf.pumpd.entity.Termin;
 import org.etf.pumpd.enums.StatusPrijave;
 import org.etf.pumpd.enums.VrstaTreninga;
@@ -88,12 +90,18 @@ public class IstorijaTreningaService {
 	}
 
 	private static Stavka grupni(Termin termin) {
+		Nalog trener = termin.getTrener().getNalog();
 		return new Stavka(termin.getVrijeme(), termin.getId(), new TreningIzIstorijeDto(termin.getId(),
-				termin.getGrupa().getNaziv(), termin.getVrijeme().toLocalDate(), VrstaTreninga.GROUP));
+				termin.getGrupa().getNaziv(), termin.getVrijeme().toLocalDate(), VrstaTreninga.GROUP,
+				termin.getVrijeme(), termin.getTrajanjeMinuta(), trener.getIme() + " " + trener.getPrezime()));
 	}
 
+	/** Trajanje samostalnog treninga je vrijeme od ulaska do izlaska; bez izlaska se ne zna (null). */
 	private static Stavka samostalni(Dolazak dolazak) {
-		return new Stavka(dolazak.getVrijemeUlaska(), dolazak.getId(), new TreningIzIstorijeDto(dolazak.getId(),
-				SAMOSTALNI_TRENING, dolazak.getVrijemeUlaska().toLocalDate(), VrstaTreninga.SOLO));
+		LocalDateTime ulazak = dolazak.getVrijemeUlaska();
+		Integer trajanje = dolazak.getVrijemeIzlaska() == null ? null
+				: (int) Duration.between(ulazak, dolazak.getVrijemeIzlaska()).toMinutes();
+		return new Stavka(ulazak, dolazak.getId(), new TreningIzIstorijeDto(dolazak.getId(),
+				SAMOSTALNI_TRENING, ulazak.toLocalDate(), VrstaTreninga.SOLO, ulazak, trajanje, null));
 	}
 }

@@ -249,7 +249,8 @@ paths:
         na taj trening, pa se ne broji dvaput); dolazak bez izlaska računa se do kraja dana ulaska.
         Jutarnji samostalni i večernji grupni trening istog dana su dva treninga.
         Trenutni boravak u teretani i trening koji još traje nisu u istoriji. trainingId je jedinstven
-        tek zajedno sa type. Bez paginacije.
+        tek zajedno sa type. Bez paginacije. startTime, durationMinutes i trainerName su za kalendar
+        („Moj raspored“): prošli dani se prikazuju bez dodatnih poziva /group-trainings?date=...
       tags: [ Nalog i profil ]
       responses:
         '200':
@@ -265,6 +266,21 @@ paths:
                     name: { type: string, example: Pilates }
                     date: { type: string, format: date, example: '2026-11-24' }
                     type: { type: string, enum: [SOLO, GROUP] }
+                    startTime:
+                      type: string
+                      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$'
+                      example: '2026-11-24T18:00:00'
+                      description: GROUP - početak termina; SOLO - vrijeme ulaska
+                    durationMinutes:
+                      type: integer
+                      nullable: true
+                      example: 60
+                      description: GROUP - trajanje termina; SOLO - od ulaska do izlaska (null ako izlazak nije evidentiran)
+                    trainerName:
+                      type: string
+                      nullable: true
+                      example: Marko Markovic
+                      description: GROUP - ime trenera; SOLO - null
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1328,6 +1344,15 @@ paths:
           required: false
           schema:
             type: integer
+        - name: mine
+          in: query
+          required: false
+          description: >
+            Samo MEMBER: true daje samo "moje termine", tj. termine programa na koje je član
+            prihvaćen (ACCEPTED) ili čeka odobrenje (PENDING). Za WORKER daje 400.
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Lista termina (prazan niz ako nema termina)
@@ -1353,7 +1378,7 @@ paths:
                       enum: [NONE, PENDING, ACCEPTED, REJECTED]
                       description: Samo za MEMBER; za WORKER polje izostaje
         '400':
-          description: date nije u obliku YYYY-MM-DD ili trainerId nije cijeli broj
+          description: date nije u obliku YYYY-MM-DD, trainerId nije cijeli broj, ili mine=true za WORKER
           content:
             application/json:
               schema:
@@ -1471,6 +1496,15 @@ paths:
           description: Samo programi tog trenera
           schema:
             type: integer
+        - name: mine
+          in: query
+          required: false
+          description: >
+            Samo MEMBER: true daje samo "moje programe", na koje je član prihvaćen (ACCEPTED) ili
+            čeka odobrenje (PENDING). Za WORKER i TRAINER daje 400.
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Lista programa (prazan niz ako ih nema)
@@ -2519,6 +2553,111 @@ paths:
           $ref: '#/components/responses/Error'
 
   # ==========================================
+  # 12. Administrator – cjenovnik članarina (tierovi)
+  # ==========================================
+  /admin/membership-tiers:
+    post:
+      summary: Dodavanje tiera članarine
+      description: >
+        Samo ADMIN. Novi tier u cjenovniku (mjesečne cijene). Pregled cjenovnika je
+        GET /membership-tiers. 400 za nedostajuće ili negativne cijene i kad je studentska cijena
+        veća od klasične; 409 ako tier sa istim nazivom već postoji (bez obzira na velika i mala slova).
+      tags: [ Administrator ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TierZahtjev'
+      responses:
+        '201':
+          description: Tier dodat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tierId: { type: integer, example: 4 }
+                  message: { type: string, example: Tier je dodat. }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Error'
+
+  /admin/membership-tiers/{tierId}:
+    put:
+      summary: Izmjena tiera članarine
+      description: >
+        Samo ADMIN. Mijenja naziv i cijene. Već uplaćene članarine se ne mijenjaju (svaka pamti cijenu
+        iz trenutka uplate); nove cijene važe za sljedeće uplate (11.6). Ista pravila kao pri dodavanju;
+        404 ako tier ne postoji.
+      tags: [ Administrator ]
+      parameters:
+        - name: tierId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TierZahtjev'
+      responses:
+        '200':
+          description: Tier izmijenjen
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+    delete:
+      summary: Brisanje tiera članarine
+      description: >
+        Samo ADMIN. Briše se samo tier koji nijedna članarina ne koristi (409 inače, da istorija uplata
+        ostane tačna; takvom tieru se mogu promijeniti cijene). 404 ako tier ne postoji.
+      tags: [ Administrator ]
+      parameters:
+        - name: tierId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Tier obrisan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+
+  # ==========================================
   # 12. Administrator – treneri i radnici
   # ==========================================
   /admin/trainers:
@@ -2870,6 +3009,20 @@ components:
       bearerFormat: JWT 
 
   schemas:
+    # Tijelo za dodavanje i izmjenu tiera članarine (12. Administrator)
+    TierZahtjev:
+      type: object
+      required: [ name, price, studentPrice ]
+      properties:
+        name: { type: string, maxLength: 45, example: Plus }
+        price: { type: number, minimum: 0, maximum: 100000, example: 70 }
+        studentPrice:
+          type: number
+          minimum: 0
+          maximum: 100000
+          example: 55
+          description: Ne smije biti veća od price
+
     # 0. Opšte konvencije
     ErrorResponse:
       type: object

@@ -71,6 +71,21 @@ public class GrupniTreninziService {
 	 */
 	@Transactional(readOnly = true)
 	public List<TerminGrupnogTreningaDto> pregled(Integer idClana, LocalDate datum, Integer idTrenera) {
+		return pregled(idClana, datum, idTrenera, false);
+	}
+
+	/**
+	 * 9.1 sa filterom "moji termini" (samoMoji, samo za člana): termini programa na koje je član
+	 * prihvaćen (ACCEPTED) ili čeka odobrenje (PENDING). Isti upiti, pa se samo odbacuju ostali termini.
+	 */
+	@Transactional(readOnly = true)
+	public List<TerminGrupnogTreningaDto> pregled(Integer idClana, LocalDate datum, Integer idTrenera,
+			boolean samoMoji) {
+		List<TerminGrupnogTreningaDto> svi = sviTermini(idClana, datum, idTrenera);
+		return samoMoji ? svi.stream().filter(t -> StatusPrijaveClana.jeMoj(t.enrollmentStatus())).toList() : svi;
+	}
+
+	private List<TerminGrupnogTreningaDto> sviTermini(Integer idClana, LocalDate datum, Integer idTrenera) {
 		LocalDateTime od = (datum != null ? datum : LocalDate.now(clock)).atStartOfDay();
 		LocalDateTime doVremena = datum != null ? datum.plusDays(1).atStartOfDay() : null;
 		List<Termin> termini = terminRepository.pregledTermina(od, doVremena, idTrenera);

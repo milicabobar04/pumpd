@@ -26,7 +26,8 @@ public enum StatusPrijaveClana {
 		};
 	}
 
-	
-	
-	
+	/** "Moj" termin ili program (filter mine): član je prihvaćen ili čeka odobrenje. */
+	public static boolean jeMoj(StatusPrijaveClana status) {
+		return status == PENDING || status == ACCEPTED;
+	}
 }

@@ -55,10 +55,12 @@ public interface ClanNaTerminuRepository extends JpaRepository<ClanNaTerminu,Cla
 
 	/**
 	 * 2.4: prijave člana sa datim statusima na termine koji su počeli prije "sada" (servis zadržava
-	 * samo završene). Termini obrisanih trenera ostaju, jer je to istorija člana.
+	 * samo završene). Termini obrisanih trenera ostaju, jer je to istorija člana. Trener i njegov nalog
+	 * (ime u istoriji) se učitavaju istim upitom, a ne jednim upitom po terminu.
 	 */
 	@Query("""
 			SELECT p FROM ClanNaTerminu p JOIN FETCH p.termin t JOIN FETCH t.grupa
+			JOIN FETCH t.trener tr JOIN FETCH tr.nalog
 			WHERE p.id.clanId = :idClana AND p.status IN :statusi AND t.vrijeme < :sada
 			""")
 	List<ClanNaTerminu> zapocetiTerminiClana(@Param("idClana") Integer idClana,

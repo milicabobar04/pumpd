@@ -40,6 +40,12 @@ INSERT INTO demo_osoba VALUES
      'CrossFit trener (CF-L2). Intenzivni funkcionalni treninzi u malim grupama.', NULL),
     ('jelena.savic@pumpd.local',     'Jelena', 'Savić',     'trener', 4, 60, 170, 'zensko', '1994-10-03',
      'Pilates i core trening, vježbe za zdrava leđa i oporavak nakon povreda.', NULL),
+    ('damir.hodzic@pumpd.local',     'Damir',  'Hodžić',    'trener', 5, 85, 182, 'musko', '1987-05-30',
+     'Bivši takmičar u boksu. Boks i kondicioni treninzi: tehnika udaraca, rad na vreći i izdržljivost.', NULL),
+    ('ivana.peric@pumpd.local',      'Ivana',  'Perić',     'trener', 6, 57, 166, 'zensko', '1995-02-11',
+     'Kardio i HIIT treninzi, priprema za trke na 5 i 10 km.', NULL),
+    ('vuk.stankovic@pumpd.local',    'Vuk',    'Stanković', 'trener', 7, 79, 178, 'musko', '1991-09-27',
+     'Funkcionalni trening i mobilnost, rad sa rekreativcima i starijima od 50 godina.', NULL),
 
     ('ana.kovacevic@pumpd.local',   'Ana',   'Kovačević', 'clan', 1,  62, 168, 'zensko', '1996-05-12', NULL, 25),
     ('luka.babic@pumpd.local',      'Luka',  'Babić',     'clan', 2,  84, 183, 'musko',  '1993-11-02', NULL, 20),
@@ -88,6 +94,17 @@ FROM demo_osoba o JOIN nalog n ON n.email = o.email
 WHERE o.uloga = 'clan' AND o.istek_dana IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM clanarina c WHERE c.clan_nalog_idnalog = n.idnalog);
 
+-- mjesečne članarine su po cjenovniku (V12): Standard, Plus ili Premium, a Sara i Tea su studentkinje.
+-- Cijena se upisuje iz tiera. Godišnja (Mia) ostaje van cjenovnika. Samo članarine bez tiera.
+UPDATE clanarina c
+JOIN nalog n ON n.idnalog = c.clan_nalog_idnalog
+JOIN demo_osoba o ON o.email = n.email
+JOIN tier_clanarine t ON t.naziv = ELT(1 + o.br % 3, 'Plus', 'Standard', 'Premium')
+SET c.tier_clanarine_idtier = t.idtier,
+    c.studentska = (o.br IN (3, 7)),
+    c.cijena = IF(o.br IN (3, 7), t.cijenaStudentska, t.cijena)
+WHERE o.uloga = 'clan' AND c.vrsta = 'mjesecna' AND c.tier_clanarine_idtier IS NULL;
+
 -- pomoćne tabele: id trenera i članova po rednom broju
 DROP TEMPORARY TABLE IF EXISTS demo_trener;
 CREATE TEMPORARY TABLE demo_trener AS
@@ -109,6 +126,12 @@ SELECT t.id, c.id, CURDATE(), 'na_cekanju'
 FROM demo_clan c JOIN demo_trener t ON t.br = c.br - 10
 WHERE c.br IN (11, 12)
   AND NOT EXISTS (SELECT 1 FROM pracenje p WHERE p.trener_nalog_idnalog = t.id AND p.clan_nalog_idnalog = c.id);
+-- novi treneri (5–7): svaki član prati i jednog od njih
+INSERT INTO pracenje (trener_nalog_idnalog, clan_nalog_idnalog, DatumPracenja, status)
+SELECT t.id, c.id, DATE_SUB(CURDATE(), INTERVAL 20 - c.br DAY), 'aktivan'
+FROM demo_clan c JOIN demo_trener t ON t.br = 5 + c.br % 3
+WHERE c.br <= 10
+  AND NOT EXISTS (SELECT 1 FROM pracenje p WHERE p.trener_nalog_idnalog = t.id AND p.clan_nalog_idnalog = c.id);
 
 -- ---------------------------------------------------------------------
 -- Recenzije
@@ -123,7 +146,13 @@ INSERT INTO demo_recenzija VALUES
     (3, 4, 5, 'Leđa me više ne bole, toplo preporučujem.', 5),
     (7, 4, 4, 'Korisne vježbe za core, prijatna atmosfera.', 4),
     (5, 2, 5, 'Maja je strpljiva i sve jasno pokaže. Joga za početnike je super!', 3),
-    (8, 1, 4, 'Dobro organizovani treninzi, uvijek počinju na vrijeme.', 2);
+    (8, 1, 4, 'Dobro organizovani treninzi, uvijek počinju na vrijeme.', 2),
+    (9, 5, 5, 'Boks trening je najbolji kardio koji sam probala. Damir sve strpljivo objasni.', 8),
+    (6, 5, 4, 'Dobra tehnika i atmosfera, tempo je ponekad prebrz.', 3),
+    (1, 6, 5, 'Ivana me pripremila za moju prvu trku na 5 km!', 6),
+    (10, 6, 4, 'HIIT je naporan, ali se vidi napredak već nakon dvije sedmice.', 1),
+    (4, 7, 5, 'Vuk svakome prilagodi vježbe, odlično za povratak nakon pauze.', 5),
+    (7, 7, 5, 'Mobilnost poslije posla mi je spasila leđa.', 2);
 INSERT INTO recenzija (ocjena, komentar, trener_nalog_idnalog, datum, clan_nalog_idnalog)
 SELECT r.ocjena, r.komentar, t.id, DATE_SUB(CURDATE(), INTERVAL r.dana_unazad DAY), c.id
 FROM demo_recenzija r JOIN demo_clan c ON c.br = r.clan_br JOIN demo_trener t ON t.br = r.trener_br
@@ -145,7 +174,13 @@ INSERT INTO demo_raspored VALUES
     (3, 1, '19:00', 60, 'CrossFit WOD',         'Trening dana: snaga, izdržljivost i gimnastika.', 12),
     (3, 4, '19:00', 60, 'CrossFit WOD',         'Trening dana: snaga, izdržljivost i gimnastika.', 12),
     (4, 2, '08:00', 50, 'Pilates core',         'Stabilnost trupa i držanje.', 8),
-    (4, 5, '17:30', 50, 'Pilates za leđa',      'Vježbe za zdrava leđa.', 8);
+    (4, 5, '17:30', 50, 'Pilates za leđa',      'Vježbe za zdrava leđa.', 8),
+    (5, 2, '19:00', 60, 'Boks za početnike',    'Osnove stava, udaraca i rada na vreći.', 10),
+    (5, 6, '11:00', 60, 'Boks kondicija',       'Intervalni rad na vreći i preskakanje užeta.', 12),
+    (6, 1, '06:30', 45, 'HIIT jutro',           'Kratki intenzivni intervali za početak dana.', 14),
+    (6, 3, '18:30', 45, 'Kardio miks',          'Traka, bicikl i veslanje u krugovima.', 14),
+    (7, 4, '17:00', 60, 'Funkcionalni trening', 'Pokreti iz svakodnevnog života sa tegovima i trakama.', 10),
+    (7, 5, '10:00', 50, 'Mobilnost 50+',        'Lagana mobilnost i ravnoteža za starije.', 8);
 
 DROP TEMPORARY TABLE IF EXISTS demo_termin;
 CREATE TEMPORARY TABLE demo_termin (
@@ -224,7 +259,9 @@ CREATE TEMPORARY TABLE demo_program (
 );
 INSERT INTO demo_program (trener_br, naziv, opis, kapacitet, dan1, dan2, pocetak, trajanje) VALUES
     (2, 'Joga program',    'Joga dva puta sedmično, za sve nivoe.',       12, 1, 3, '12:30', 60),
-    (4, 'Pilates program', 'Pilates dva puta sedmično, jačanje trupa.',    8, 2, 4, '12:30', 50);
+    (4, 'Pilates program', 'Pilates dva puta sedmično, jačanje trupa.',    8, 2, 4, '12:30', 50),
+    (5, 'Boks program',    'Tehnika i kondicija, ponedjeljak i četvrtak uveče.', 10, 1, 4, '20:00', 60),
+    (6, 'Trčanje 5 km',    'Priprema za trku na 5 km, utorkom i petkom ujutro.', 15, 2, 5, '07:30', 45);
 DELETE p FROM demo_program p JOIN demo_trener t ON t.br = p.trener_br
 JOIN grupa g ON g.trener_nalog_idnalog = t.id AND g.naziv = p.naziv AND g.datumPocetka IS NOT NULL;
 
@@ -290,19 +327,40 @@ INSERT INTO demo_plan VALUES
     ('p3', 'trener', 2, 'Jutarnja mobilnost',   'Kratka rutina za svako jutro.', 20),
     ('p4', 'clan',   1, 'Moj plan – noge',      'Ponedjeljak i četvrtak.', 60),
     ('p5', 'clan',   2, 'Gornji dio tijela',    NULL, 50),
-    ('p6', 'clan',   3, 'Kardio i core',        'Prije posla, 3 puta sedmično.', 40);
+    ('p6', 'clan',   3, 'Kardio i core',        'Prije posla, 3 puta sedmično.', 40),
+    ('p7', 'trener', 5, 'Boks – osnovna kondicija', 'Tri puta sedmično, 6 sedmica.', 45),
+    ('p8', 'trener', 6, 'Plan za prvih 5 km',   'Tri puta sedmično; trčanje se svake sedmice produži za 5 minuta.', 40),
+    ('p9', 'trener', 7, 'Mobilnost za cijelo tijelo', 'Svaki dan, 15–20 minuta.', 20),
+    ('p10','clan',   4, 'Snaga – 3 dana',       'Ponedjeljak, srijeda i petak.', 70),
+    ('p11','clan',   5, 'Joga kod kuće',        'Kratka rutina za dane bez treninga.', 30),
+    ('p12','clan',   7, 'Kardio za početnike',  NULL, 35);
+-- minuta: kardio vježba se izražava u minutama (V11), tada su serije i ponavljanja prazni
 DROP TEMPORARY TABLE IF EXISTS demo_plan_vjezba;
-CREATE TEMPORARY TABLE demo_plan_vjezba (plan_kljuc VARCHAR(30), rb INT, naziv VARCHAR(45), serije INT, ponavljanja INT);
+CREATE TEMPORARY TABLE demo_plan_vjezba (plan_kljuc VARCHAR(30), rb INT, naziv VARCHAR(45), serije INT, ponavljanja INT, minuta INT);
 INSERT INTO demo_plan_vjezba VALUES
-    ('p1', 1, 'Čučanj', 4, 8), ('p1', 2, 'Bench press', 4, 8), ('p1', 3, 'Mrtvo dizanje', 3, 5),
-    ('p1', 4, 'Zgibovi', 3, 8), ('p1', 5, 'Plank (sekunde)', 3, 45),
-    ('p2', 1, 'Burpees', 5, 15), ('p2', 2, 'Box jump', 4, 10), ('p2', 3, 'Kettlebell swing', 4, 15),
-    ('p2', 4, 'Wall ball', 3, 20),
-    ('p3', 1, 'Mačka-krava', 2, 10), ('p3', 2, 'Svjetski najbolji istezanje', 2, 6), ('p3', 3, 'Rotacija kukova', 2, 10),
-    ('p4', 1, 'Čučanj', 4, 10), ('p4', 2, 'Iskorak', 3, 12), ('p4', 3, 'Leg press', 4, 12), ('p4', 4, 'Podizanje na prste', 4, 15),
-    ('p5', 1, 'Bench press', 4, 8), ('p5', 2, 'Veslanje sa šipkom', 4, 10), ('p5', 3, 'Potisak iznad glave', 3, 10),
-    ('p5', 4, 'Biceps pregib', 3, 12),
-    ('p6', 1, 'Traka za trčanje (minuta)', 1, 20), ('p6', 2, 'Plank (sekunde)', 3, 40), ('p6', 3, 'Ruski twist', 3, 20);
+    ('p1', 1, 'Čučanj', 4, 8, NULL), ('p1', 2, 'Bench press', 4, 8, NULL), ('p1', 3, 'Mrtvo dizanje', 3, 5, NULL),
+    ('p1', 4, 'Zgibovi', 3, 8, NULL), ('p1', 5, 'Plank (sekunde)', 3, 45, NULL),
+    ('p2', 1, 'Burpees', 5, 15, NULL), ('p2', 2, 'Box jump', 4, 10, NULL), ('p2', 3, 'Kettlebell swing', 4, 15, NULL),
+    ('p2', 4, 'Wall ball', 3, 20, NULL),
+    ('p3', 1, 'Mačka-krava', 2, 10, NULL), ('p3', 2, 'Svjetski najbolji istezanje', 2, 6, NULL),
+    ('p3', 3, 'Rotacija kukova', 2, 10, NULL),
+    ('p4', 1, 'Čučanj', 4, 10, NULL), ('p4', 2, 'Iskorak', 3, 12, NULL), ('p4', 3, 'Leg press', 4, 12, NULL),
+    ('p4', 4, 'Podizanje na prste', 4, 15, NULL),
+    ('p5', 1, 'Bench press', 4, 8, NULL), ('p5', 2, 'Veslanje sa šipkom', 4, 10, NULL),
+    ('p5', 3, 'Potisak iznad glave', 3, 10, NULL), ('p5', 4, 'Biceps pregib', 3, 12, NULL),
+    ('p6', 1, 'Traka za trčanje', NULL, NULL, 20), ('p6', 2, 'Plank (sekunde)', 3, 40, NULL),
+    ('p6', 3, 'Ruski twist', 3, 20, NULL),
+    ('p7', 1, 'Preskakanje užeta', NULL, NULL, 10), ('p7', 2, 'Rad na vreći (rundi od 3 min)', 5, 1, NULL),
+    ('p7', 3, 'Senčni boks', NULL, NULL, 6), ('p7', 4, 'Sklekovi', 3, 15, NULL), ('p7', 5, 'Trbušnjaci', 3, 20, NULL),
+    ('p8', 1, 'Zagrijavanje (hodanje)', NULL, NULL, 5), ('p8', 2, 'Lagano trčanje', NULL, NULL, 20),
+    ('p8', 3, 'Iskoraci u hodu', 2, 12, NULL), ('p8', 4, 'Istezanje listova', 2, 10, NULL),
+    ('p9', 1, 'Otvaranje grudnog koša', 2, 10, NULL), ('p9', 2, 'Duboki čučanj sa zadržavanjem', 3, 5, NULL),
+    ('p9', 3, 'Rotacija trupa', 2, 10, NULL), ('p9', 4, 'Istezanje zadnje lože', 2, 8, NULL),
+    ('p10', 1, 'Čučanj', 5, 5, NULL), ('p10', 2, 'Bench press', 5, 5, NULL), ('p10', 3, 'Mrtvo dizanje', 3, 5, NULL),
+    ('p10', 4, 'Zgibovi', 3, 8, NULL),
+    ('p11', 1, 'Pozdrav suncu', 3, 5, NULL), ('p11', 2, 'Ratnik II', 2, 4, NULL), ('p11', 3, 'Opuštanje (savasana)', NULL, NULL, 5),
+    ('p12', 1, 'Sobni bicikl', NULL, NULL, 15), ('p12', 2, 'Veslački ergometar', NULL, NULL, 10),
+    ('p12', 3, 'Brzo hodanje na traci', NULL, NULL, 10);
 
 INSERT INTO plan_treninga (naziv, opis, datumKreiranja, trener_nalog_idnalog, clan_nalog_idnalog, trajanjeMinuta)
 SELECT p.naziv, p.opis, DATE_SUB(CURDATE(), INTERVAL 10 DAY),
@@ -327,8 +385,8 @@ SELECT v.naziv, CONCAT('__demo_plan:', pi.id, ':', v.rb)
 FROM demo_plan_vjezba v JOIN demo_plan_id pi ON pi.kljuc = v.plan_kljuc
 WHERE NOT EXISTS (SELECT 1 FROM vjezba_u_treningu x WHERE x.plan_treninga_idplanTreninga = pi.id)
 ORDER BY pi.id, v.rb;
-INSERT INTO vjezba_u_treningu (vjezba_idvjezba, plan_treninga_idplanTreninga, brojSerija, brojPonavljanja)
-SELECT x.idvjezba, pi.id, v.serije, v.ponavljanja
+INSERT INTO vjezba_u_treningu (vjezba_idvjezba, plan_treninga_idplanTreninga, brojSerija, brojPonavljanja, trajanjeMinuta)
+SELECT x.idvjezba, pi.id, v.serije, v.ponavljanja, v.minuta
 FROM demo_plan_vjezba v JOIN demo_plan_id pi ON pi.kljuc = v.plan_kljuc
 JOIN vjezba x ON x.opis = CONCAT('__demo_plan:', pi.id, ':', v.rb);
 UPDATE vjezba SET opis = NULL WHERE opis LIKE '\_\_demo\_plan:%';
@@ -349,7 +407,19 @@ INSERT INTO demo_objava VALUES
     (3, 140, 'Ne zaboravite da se istegnete poslije treninga, sutra će vam biti zahvalni mišići.'),
     (3, 300, 'Novi rekord grupe u veslanju na 500 m: 1:32. Bravo!'),
     (4, 60,  'Pet minuta dnevno za leđa: mačka-krava, ptica-pas i plank na koljenima.'),
-    (4, 180, 'Pilates core u utorak počinje u 08:00 umjesto u 08:15.');
+    (4, 180, 'Pilates core u utorak počinje u 08:00 umjesto u 08:15.'),
+    (4, 400, 'Novi Pilates program: dva puta sedmično u podne. Prijave su otvorene u aplikaciji.'),
+    (5, 15,  'Boks za početnike: rukavice imamo u teretani, ponesite samo bandaže.'),
+    (5, 110, 'Tri runde po tri minute na vreći sagore više kalorija nego pola sata na traci.'),
+    (5, 230, 'Otvoren je Boks program ponedjeljkom i četvrtkom u 20:00. Mjesta su ograničena!'),
+    (6, 25,  'Plan za prvih 5 km je u aplikaciji: tri treninga sedmično, osam sedmica.'),
+    (6, 95,  'HIIT jutro sutra u 06:30. Doručak poslije treninga, ne prije!'),
+    (6, 210, 'Bravo svima koji su istrčali gradsku trku na 5 km! Sljedeći cilj: 10 km.'),
+    (6, 330, 'Savjet: tempo laganog trčanja je onaj u kojem još možete pričati.'),
+    (7, 40,  'Pet minuta mobilnosti ujutro vrijedi više od sat vremena istezanja jednom sedmično.'),
+    (7, 160, 'Mobilnost 50+ u petak u 10:00 – idealno za početak vježbanja u bilo kojim godinama.'),
+    (7, 280, 'Funkcionalni trening: učimo pravilno podizanje tereta sa poda, za teretanu i za svakodnevni život.'),
+    (3, 360, 'CrossFit WOD sada i ponedjeljkom i četvrtkom u 19:00. Vidimo se!');
 INSERT INTO objava (sadrzaj, vrijeme, slikaPath, trener_nalog_idnalog)
 SELECT o.sadrzaj, NOW() - INTERVAL o.sati_unazad HOUR, NULL, t.id
 FROM demo_objava o JOIN demo_trener t ON t.br = o.trener_br
