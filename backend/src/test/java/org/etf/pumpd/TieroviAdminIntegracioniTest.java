@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -41,9 +43,12 @@ class TieroviAdminIntegracioniTest {
     private static final String SEED_LOZINKA = "pumpd123";
     private static final String TIEROVI = "/api/admin/membership-tiers";
     private static final AtomicInteger BROJAC = new AtomicInteger();
+    private static final String PREFIKS = "Test tier ";
 
     @Autowired
     private MockMvc mockMvc;
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private String admin;
     private String radnik;
@@ -53,7 +58,19 @@ class TieroviAdminIntegracioniTest {
     void pripremi() throws Exception {
         admin = prijava("admin@pumpd.local");
         radnik = prijava("radnik@pumpd.local");
-        naziv = "Test tier " + System.nanoTime() % 100_000 + "-" + BROJAC.incrementAndGet();
+        naziv = PREFIKS + System.nanoTime() % 100_000 + "-" + BROJAC.incrementAndGet();
+    }
+
+    /**
+     * Baza je zajednička za sve integracione testove, a ClanarinaIntegracioniTest očekuje da cjenovnik
+     * ima tačno seed tierove. Zato se probni tierovi brišu poslije svakog testa, i onaj koji koristi
+     * članarina (preko API-ja se ne može obrisati, pa se prvo odvezuje od članarine).
+     */
+    @AfterEach
+    void obrisiProbneTierove() {
+        jdbc.update("UPDATE clanarina SET tier_clanarine_idtier = NULL WHERE tier_clanarine_idtier IN "
+                + "(SELECT idtier FROM tier_clanarine WHERE naziv LIKE ?)", PREFIKS + "%");
+        jdbc.update("DELETE FROM tier_clanarine WHERE naziv LIKE ?", PREFIKS + "%");
     }
 
     private String prijava(String email) throws Exception {
